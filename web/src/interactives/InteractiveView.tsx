@@ -9,6 +9,7 @@ import { WordCloudInput } from './WordCloud'
 import { HealthCard } from './Health'
 import { ReflectionView } from './Reflections'
 import { Abacus, InventorLab, Timeline, WhichFirst } from './Special'
+import { Icon } from '../ui/Icon'
 
 export function InteractiveView(props: {
   item: Interactive
@@ -40,7 +41,7 @@ export function InteractiveView(props: {
       <Bilgek size={48} />
       <div>
         <b>
-          {TEMPLATES[item.template]?.icon ?? '🎲'} {txt(item.title, lang)}
+          <Icon e={TEMPLATES[item.template]?.icon ?? '🎲'} /> {txt(item.title, lang)}
         </b>
         {item.minutes ? <span className="muted"> · {item.minutes} {t('t.min')}</span> : null}
         <div className="muted">{t('p.interactiveSoon', { name: item.template })}</div>

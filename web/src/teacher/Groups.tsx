@@ -7,6 +7,7 @@ import { SharedCode } from '../collab/SharedCode'
 import { SharedText } from '../collab/SharedText'
 import type { GroupMember, GroupsIn, GroupsView, MyGroup } from '../lesson/control'
 import type { Lang } from '../lesson/types'
+import { Icon } from '../ui/Icon'
 
 const SIZES = [2, 3, 4, 5, 6]
 
@@ -25,7 +26,7 @@ export function GroupsPanel({ sid, groups, lang, onChange }: { sid: number; grou
   }
   return (
     <details className="card lc-groups" open={!!groups}>
-      <summary>👥 {t('cl.groups.title')}</summary>
+      <summary><Icon e="👥" /> {t('cl.groups.title')}</summary>
       <div className="lc-row">
         <label>
           {t('cl.groups.size')}{' '}
@@ -37,11 +38,11 @@ export function GroupsPanel({ sid, groups, lang, onChange }: { sid: number; grou
             ))}
           </select>
         </label>
-        <button onClick={() => send({ action: 'random', size })}>🎲 {t('cl.groups.random')}</button>
+        <button onClick={() => send({ action: 'random', size })}><Icon e="🎲" /> {t('cl.groups.random')}</button>
         <button onClick={() => send({ action: 'balanced', size })} title={t('cl.groups.balancedHint')}>
-          ⚖️ {t('cl.groups.balanced')}
+          <Icon e="⚖️" /> {t('cl.groups.balanced')}
         </button>
-        {groups && <button onClick={() => send({ action: 'rotate' })}>🔄 {t('cl.groups.rotate')}</button>}
+        {groups && <button onClick={() => send({ action: 'rotate' })}><Icon e="🔄" /> {t('cl.groups.rotate')}</button>}
         {groups && <button onClick={() => send({ action: 'clear' })}>✕ {t('cl.groups.clear')}</button>}
       </div>
       {note && <p className="error">{note}</p>}
@@ -54,13 +55,13 @@ export function GroupsPanel({ sid, groups, lang, onChange }: { sid: number; grou
               <b>{t('cl.groups.group', { n: g.id })}</b>
               {g.doc && g.doc.text.trim() && (
                 <details className="grp-doc">
-                  <summary>📝 {t('cl.groups.docLen', { n: g.doc.text.length })}</summary>
+                  <summary><Icon e="📝" /> {t('cl.groups.docLen', { n: g.doc.text.length })}</summary>
                   <pre>{g.doc.text}</pre>
                 </details>
               )}
               {g.code && g.code.text.trim() && (
                 <details className="grp-doc">
-                  <summary>🐍 {t('cl.groups.codeLen', { n: g.code.text.split('\n').length })}</summary>
+                  <summary><Icon e="🐍" /> {t('cl.groups.codeLen', { n: g.code.text.split('\n').length })}</summary>
                   <pre>{g.code.text}</pre>
                 </details>
               )}
@@ -113,10 +114,10 @@ function MemberRow({ m, lang, groups, from, onMove }: { m: GroupMember; lang: La
 /** Projector: who sits with whom and who does what (no results, no marks). */
 export function GroupsBoard({ groups, lang }: { groups: GroupsView | null; lang: Lang }) {
   const { t } = useTranslation()
-  if (!groups) return <h1 className="muted">👥 {t('cl.groups.noneProj')}</h1>
+  if (!groups) return <h1 className="muted"><Icon e="👥" /> {t('cl.groups.noneProj')}</h1>
   return (
     <div>
-      <h1>👥 {t('cl.groups.title')}</h1>
+      <h1><Icon e="👥" /> {t('cl.groups.title')}</h1>
       <div className="grp-grid big">
         {groups.list.map((g) => (
           <div key={g.id} className="grp-card">
@@ -141,7 +142,7 @@ export function MyGroupBar({ group, lang, sid, studentId }: { group: MyGroup; la
   return (
     <details className="card my-group">
       <summary>
-        👥 <b>{t('cl.groups.mine', { n: group.id })}</b> · {t('cl.groups.myRole')}: <b>{group.me.role ? group.me.role[lang] : t('cl.groups.noRole')}</b>
+        <Icon e="👥" /> <b>{t('cl.groups.mine', { n: group.id })}</b> · {t('cl.groups.myRole')}: <b>{group.me.role ? group.me.role[lang] : t('cl.groups.noRole')}</b>
       </summary>
       <div className="grp-card">
         {group.members.map((m) => (
@@ -153,10 +154,10 @@ export function MyGroupBar({ group, lang, sid, studentId }: { group: MyGroup; la
       </div>
       <div className="lc-row grp-doc-btn">
         <button className={doc === 'text' ? 'on' : ''} onClick={() => setDoc(doc === 'text' ? null : 'text')}>
-          📝 {doc === 'text' ? t('cl.groups.docClose') : t('cl.groups.docOpen')}
+          <Icon e="📝" /> {doc === 'text' ? t('cl.groups.docClose') : t('cl.groups.docOpen')}
         </button>
         <button className={doc === 'code' ? 'on' : ''} onClick={() => setDoc(doc === 'code' ? null : 'code')}>
-          🐍 {doc === 'code' ? t('cl.groups.codeClose') : t('cl.groups.codeOpen')}
+          <Icon e="🐍" /> {doc === 'code' ? t('cl.groups.codeClose') : t('cl.groups.codeOpen')}
         </button>
       </div>
       {doc === 'text' && <SharedText key={`${group.epoch}-${group.id}`} sid={sid} studentId={studentId} gid={group.id} />}

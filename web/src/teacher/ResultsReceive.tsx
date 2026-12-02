@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type ImportOut } from '../api'
+import { Icon } from '../ui/Icon'
 
 function errorText(e: unknown, t: (k: string) => string): string {
   const status = (e as { status?: number }).status
@@ -16,7 +17,7 @@ function Summary({ r }: { r: ImportOut }) {
   const { t, i18n } = useTranslation()
   return (
     <div className="card ok-note">
-      <b>✅ {r.student}</b> · {r.class_name} · {r.topic?.[i18n.language === 'kz' ? 'kz' : 'ru']}
+      <b><Icon e="✅" /> {r.student}</b> · {r.class_name} · {r.topic?.[i18n.language === 'kz' ? 'kz' : 'ru']}
       <div>
         {t('rx.accepted', { n: r.accepted })}
         {r.duplicates > 0 && ` · ${t('rx.duplicates', { n: r.duplicates })}`}
@@ -24,7 +25,7 @@ function Summary({ r }: { r: ImportOut }) {
       </div>
       <div>
         {r.points}/{r.max} · {t('rx.mark')}: <b>{r.mark}</b>
-        {r.preliminary && ' ⏳'}
+        {r.preliminary && <>{' '}<Icon e="⏳" /></>}
       </div>
     </div>
   )
@@ -49,7 +50,7 @@ export function ResultsReceivePage() {
   }, [t])
   return (
     <div className="page">
-      <h2>📥 {t('rx.receiveTitle')}</h2>
+      <h2><Icon e="📥" /> {t('rx.receiveTitle')}</h2>
       {!state && <p>…</p>}
       {state?.ok && <Summary r={state.ok} />}
       {state?.error && <p className="error">{state.error}</p>}
@@ -78,7 +79,7 @@ export function ResultsUpload({ onDone }: { onDone?: () => void }) {
   return (
     <div>
       <label className="file-btn">
-        📥 {t('rx.uploadFiles')}
+        <Icon e="📥" /> {t('rx.uploadFiles')}
         <input type="file" accept=".json,application/json" multiple hidden onChange={(e) => upload(e.target.files).then(() => (e.target.value = ''))} />
       </label>
       {rows.map((r, i) =>

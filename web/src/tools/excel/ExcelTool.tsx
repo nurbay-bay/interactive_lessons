@@ -9,6 +9,7 @@ import { Sheet, addrName, canonicalFn, colName, display, expandRange, isErr, isF
 import { functionNames } from './functions'
 import { CHART_TYPES, configCells, lockedCells, MAX_ROWS, type ChartType, type ExcelAnswer, type ExcelChart, type ExcelConfig } from './check'
 import { Chart } from './Chart'
+import { Icon } from '../../ui/Icon'
 
 export type XlPublicCheck = { name?: L10n | null; points: number; type: string; cell?: string; uses?: string[]; absolute?: boolean; chart?: string; range?: string; set?: Record<string, unknown> }
 export type XlOutcome = {
@@ -455,16 +456,16 @@ export function ExcelTool(props: {
           ↶ {t('xl.undo')}
         </button>
         <button disabled={readOnly} onClick={() => setChartForm(chartForm ? null : { type: 'column', range: selRange(), title: '' })}>
-          📊 {t('xl.chart')}
+          <Icon e="📊" /> {t('xl.chart')}
         </button>
-        {hasRandom && <button onClick={() => setSeed((s) => s + 1)}>🎲 {t('xl.recalc')}</button>}
+        {hasRandom && <button onClick={() => setSeed((s) => s + 1)}><Icon e="🎲" /> {t('xl.recalc')}</button>}
         {!readOnly && <button onClick={reset}>↺ {t('py.reset')}</button>}
         <span style={{ flex: 1 }} className="muted">
-          {busy && `🔍 ${t('py.checking')}`}
+          {busy && <><Icon e="🔍" /> {t('py.checking')}</>}
         </span>
         {onCheck && !readOnly && (
           <button className="primary" disabled={busy || noAttempts} onClick={check}>
-            ✅ {t('p.check')}
+            <Icon e="✅" /> {t('p.check')}
             {outcome?.attempts_left != null ? ` (${t('py.left', { n: outcome.attempts_left })})` : ''}
           </button>
         )}
@@ -485,7 +486,7 @@ export function ExcelTool(props: {
           <button onClick={() => setChartForm({ ...chartForm, range: selRange() })}>⬚ {t('xl.fromSelection')}</button>
           <input placeholder={t('xl.chartTitle')} value={chartForm.title} onChange={(e) => setChartForm({ ...chartForm, title: e.target.value })} />
           <button className="primary" onClick={addChart}>
-            ➕ {t('xl.add')}
+            <Icon e="➕" /> {t('xl.add')}
           </button>
         </div>
       )}
@@ -516,7 +517,7 @@ export function ExcelTool(props: {
           {fnHelp && <span className="muted">{fnHelp}</span>}
         </div>
       )}
-      {msg && <div className="xl-msg">🔒 {msg}</div>}
+      {msg && <div className="xl-msg"><Icon e="🔒" /> {msg}</div>}
 
       <div className="xl-scroll" ref={grid} tabIndex={0} onKeyDown={onGridKey} onCopy={(e) => onCopy(e)} onCut={(e) => !readOnly && onCopy(e, true)} onPaste={onPaste}>
         <table className="xl-grid">
@@ -626,7 +627,7 @@ export function ExcelTool(props: {
             const r = outcome?.checks?.[i]
             return (
               <div key={i} className={`pycheck ${r ? (r.ok ? 'ok' : 'bad') : ''}`}>
-                <span>{r ? (r.ok ? '✅' : '❌') : '⬜'}</span>
+                <span>{r ? (r.ok ? <Icon e="✅" /> : <Icon e="❌" />) : <Icon e="⬜" />}</span>
                 <div style={{ flex: 1 }}>
                   {tx(c.name) || checkTitle(c, t)}
                   {c.type === 'whatif' && c.set && (

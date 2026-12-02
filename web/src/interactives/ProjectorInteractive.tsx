@@ -9,6 +9,7 @@ import { gameQuestions } from './gameModel'
 import { WordCloudView } from './WordCloud'
 import { healthSteps, totalSeconds } from './healthSteps'
 import { InventionCard } from './Special'
+import { Icon } from '../ui/Icon'
 
 const LIGHT: Record<string, string> = { green: '🟢', yellow: '🟡', red: '🔴' }
 type V = Record<string, unknown>
@@ -28,11 +29,11 @@ export function ProjectorInteractive(props: {
   const head = (
     <div className="pj-inter-head">
       <b>
-        {iconOf(item.template)} {txt(item.title, lang)}
+        <Icon e={iconOf(item.template)} /> {txt(item.title, lang)}
       </b>
       {item.minutes ? <span className="muted"> · {item.minutes} {t('t.min')}</span> : null}
       <span style={{ flex: 1 }} />
-      {!isHealth(item.template) && values.length > 0 && <span className="pill">👥 {values.length}</span>}
+      {!isHealth(item.template) && values.length > 0 && <span className="pill"><Icon e="👥" /> {values.length}</span>}
     </div>
   )
 
@@ -44,13 +45,13 @@ export function ProjectorInteractive(props: {
         <ol className="pj-list">
           {steps.map((s, i) => (
             <li key={i}>
-              {s.icon} {txt(s.text, lang)}
+              <Icon e={s.icon} /> {txt(s.text, lang)}
             </li>
           ))}
         </ol>
         {onRun && (
           <button className="primary pj-run" onClick={onRun}>
-            ▶ {t('ia.runAll')} · {Math.round(totalSeconds(steps) / 6) / 10} {t('t.min')}
+            <Icon e="▶" /> {t('ia.runAll')} · {Math.round(totalSeconds(steps) / 6) / 10} {t('t.min')}
           </button>
         )}
       </section>
@@ -65,7 +66,7 @@ export function ProjectorInteractive(props: {
         <p className="pj-lead">{t('gm.pjAbout', { n })}</p>
         {onRun && (
           <button className="primary pj-run" onClick={onRun}>
-            ▶ {t('gm.playAll')}
+            <Icon e="▶" /> {t('gm.playAll')}
           </button>
         )}
       </section>
@@ -86,7 +87,7 @@ export function ProjectorInteractive(props: {
           <div className="pj-big pj-lights">
             {Object.entries(counts).map(([k, n]) => (
               <span key={k}>
-                {LIGHT[k]} {n}
+                <Icon e={LIGHT[k]} /> {n}
               </span>
             ))}
             {scored.length > 0 && item.template !== 'traffic_light' && (
@@ -108,13 +109,13 @@ export function ProjectorInteractive(props: {
     const reached = values.filter((v) => v.reached).length
     body = scores.length ? (
       <p className="pj-lead">
-        {t('ia.pjPlayed', { n: scores.length })} · ⌀ {(scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1)} · 🏆 {Math.max(...scores)}
-        {reached ? ` · ⭐ ${reached}` : ''}
+        {t('ia.pjPlayed', { n: scores.length })} · ⌀ {(scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1)} · <Icon e="🏆" /> {Math.max(...scores)}
+        {reached ? <> · <Icon e="⭐" /> {reached}</> : ''}
       </p>
     ) : null
   } else if (item.template === 'abacus' || item.template === 'timeline_explorer') {
     const done = values.filter((v) => v.done).length
-    body = values.length ? <p className="pj-lead">✅ {t('ia.pjDone', { n: done })}</p> : null
+    body = values.length ? <p className="pj-lead"><Icon e="✅" /> {t('ia.pjDone', { n: done })}</p> : null
   } else if (item.template === 'inventor_lab') {
     const parts = inventorParts(item)
     body = (

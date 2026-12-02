@@ -10,11 +10,8 @@ import { CopyButton } from './CopyButton'
 import { KspExportButton } from './KspExport'
 import { storePreviewDraft } from './previewDraft'
 import exampleLesson from '../../../docs/examples/5-q1-history-of-computing.lesson.md?raw'
+import { Icon, Rich } from '../ui/Icon'
 
-const TYPE_ICON: Record<string, string> = {
-  single: '🔘', multi: '☑️', truefalse: '✔️', order: '🔢', match: '🔗', categorize: '🗂️', text: '⌨️',
-  number: '#️⃣', open: '📝', upload: '📎', checklist: '📋', external: '🌐', tool: '🛠️',
-}
 const PHASE_COLOR = { start: 'var(--accent)', middle: 'var(--brand)', end: '#7a6bd1' }
 
 export function LessonImport() {
@@ -59,7 +56,7 @@ export function LessonImport() {
         <h2 style={{ margin: 0, flex: 1 }}>{lessonId ? t('t.editLesson') : t('t.pasteLesson')}</h2>
         {!src && <button onClick={() => setSrc(exampleLesson)}>{t('t.loadExample')}</button>}
         {result && result.issues.length > 0 && (
-          <CopyButton text={() => fixPrompt(src, result.issues)} label={`🤖 ${t('t.copyFixPrompt')}`} />
+          <CopyButton text={() => fixPrompt(src, result.issues)} label={<><Icon e="🤖" /> {t('t.copyFixPrompt')}</>} />
         )}
         {result?.lesson && <KspExportButton lesson={result.lesson} grade={result.lesson.meta.grade} />}
         {result?.lesson && (
@@ -70,11 +67,11 @@ export function LessonImport() {
               nav('/teacher/preview')
             }}
           >
-            👁 {t('pv.open')}
+            <Icon e="👁" /> {t('pv.open')}
           </button>
         )}
         <button className="primary" disabled={!result?.lesson || saving} onClick={save}>
-          💾 {t('t.save')}
+          <Icon e="💾" /> {t('t.save')}
         </button>
       </div>
       {msg && <p className="error">{msg}</p>}
@@ -89,9 +86,7 @@ export function LessonImport() {
         <div style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
           {result && (
             <div className={`card status ${errors.length ? 'bad' : 'good'}`}>
-              {errors.length
-                ? t('t.hasErrors', { e: errors.length, w: warnings.length })
-                : t('t.ready', { w: warnings.length })}
+              <Rich>{errors.length ? t('t.hasErrors', { e: errors.length, w: warnings.length }) : t('t.ready', { w: warnings.length })}</Rich>
             </div>
           )}
           {result && result.issues.length > 0 && <IssueList issues={result.issues} />}
@@ -108,7 +103,7 @@ function IssueList({ issues }: { issues: Issue[] }) {
     <div className="card" style={{ maxHeight: 260, overflow: 'auto' }}>
       {sorted.map((i, k) => (
         <div key={k} className={i.level === 'error' ? 'error' : 'warn'} style={{ fontSize: '0.9em', padding: '2px 0' }}>
-          {i.level === 'error' ? '⛔' : '⚠️'} <b>{i.block}</b>
+          {i.level === 'error' ? <Icon e="⛔" /> : <Icon e="⚠️" />} <b>{i.block}</b>
           {i.line ? ` · стр. ${i.line}` : ''} — {i.message}
         </div>
       ))}
@@ -124,9 +119,9 @@ function Preview({ lesson: L, lang }: { lesson: Lesson; lang: Lang }) {
     Object.values(L.tasks).filter((x) => x.graded && (x.descriptor === d || (x.checklist ?? x.rubric ?? []).some((c) => c.descriptor === d)))
   const itemLabel = (itemId: string) => {
     const task: Task | undefined = L.tasks[itemId]
-    if (task) return `${TYPE_ICON[task.type] ?? '•'} ${itemId} · ${task.level}${task.graded ? ` · ${task.points} б` : ''}`
+    if (task) return `${itemId} · ${task.level}${task.graded ? ` · ${task.points} б` : ''}`
     const w = L.interactives[itemId]
-    return w ? `🎲 ${tx(w.title)}` : itemId
+    return w ? <><Icon e="🎲" /> {tx(w.title)}</> : itemId
   }
   return (
     <>
@@ -153,7 +148,7 @@ function Preview({ lesson: L, lang }: { lesson: Lesson; lang: Lang }) {
         <ol style={{ margin: '8px 0 0', paddingLeft: 20 }}>
           {L.stages.map((s) => (
             <li key={s.id} style={{ marginBottom: 6 }}>
-              <b>{tx(s.title)}</b> · {s.minutes} {t('t.min')} {s.offline && '✋'} {s.notes && '✍️'}
+              <b>{tx(s.title)}</b> · {s.minutes} {t('t.min')} {s.offline && <Icon e="✋" />} {s.notes && <Icon e="✍️" />}
               <div style={{ fontSize: '0.88em', color: 'var(--muted)' }}>{s.items.map(itemLabel).join('  ·  ')}</div>
             </li>
           ))}
@@ -180,11 +175,11 @@ function Preview({ lesson: L, lang }: { lesson: Lesson; lang: Lang }) {
       </div>
 
       <div className="card" style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: '0.92em' }}>
-        <span>📖 {t('t.glossary')}: {L.glossary.length}</span>
-        <span>★ {L.differentiation?.star.length ?? 0}</span>
-        <span>🏅 {L.meta.badges.map((b) => b.icon).join(' ')}</span>
-        <span>🏠 {L.homework ? tx(L.homework.title) : '—'}</span>
-        <span>🖨️ {L.printables.length}</span>
+        <span><Icon e="📖" /> {t('t.glossary')}: {L.glossary.length}</span>
+        <span><Icon e="★" /> {L.differentiation?.star.length ?? 0}</span>
+        <span><Icon e="🏅" /> {L.meta.badges.map((b, i) => <Icon key={i} e={b.icon} />)}</span>
+        <span><Icon e="🏠" /> {L.homework ? tx(L.homework.title) : '—'}</span>
+        <span><Icon e="🖨️" /> {L.printables.length}</span>
       </div>
     </>
   )

@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Icon } from '../ui/Icon'
 
-export function CopyButton({ text, label, className }: { text: string | (() => string); label: string; className?: string }) {
+export function CopyButton({ text, label, className }: { text: string | (() => string); label: ReactNode; className?: string }) {
   const { t } = useTranslation()
   const [done, setDone] = useState(false)
   async function copy() {
@@ -22,7 +23,7 @@ export function CopyButton({ text, label, className }: { text: string | (() => s
   }
   return (
     <button className={className} onClick={copy}>
-      {done ? `✅ ${t('t.copied')}` : label}
+      {done ? <><Icon e="✅" /> {t('t.copied')}</> : label}
     </button>
   )
 }

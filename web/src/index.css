@@ -463,3 +463,8 @@ button.link { background: none; border: 0; padding: 0; color: var(--brand); text
 
 .shared-code { margin-top: 8px; }
 .grp-doc-btn button.on { background: var(--brand-soft, #e6f0ff); }
+
+/* иконки вместо эмодзи */
+.ico { display: inline-block; vertical-align: -0.17em; flex: none; }
+button .ico { margin-inline-end: 0.15em; }
+.hx-pic .ico, .gq-emoji .ico, .rf-big .ico, .rf-emoji .ico { width: 1em; height: 1em; margin: 0; vertical-align: middle; }

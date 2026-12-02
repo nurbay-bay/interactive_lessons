@@ -9,6 +9,7 @@ import { ExcelTool, type XlOutcome, type XlPublicCheck } from '../tools/excel/Ex
 import type { ExcelAnswer, ExcelConfig } from '../tools/excel/check'
 import { HtmlTool, type HtOutcome, type HtPublicCheck } from '../tools/html/HtmlTool'
 import type { HtmlAnswer, HtmlConfig } from '../tools/html/check'
+import { Icon, Rich } from '../ui/Icon'
 
 type Keyed = { key: string; text: L10n }
 export type StudentTask = {
@@ -81,8 +82,8 @@ export function TaskView(props: {
             {attempt.points} / {attempt.max}
           </b>
         )}
-        {pending && <span className="pill">⏳ {t('p.waitTeacher')}</span>}
-        {attempt?.offline && <span className="pill">{t('p.checkedHere')}</span>}
+        {pending && <span className="pill"><Icon e="⏳" /> {t('p.waitTeacher')}</span>}
+        {attempt?.offline && <span className="pill"><Rich>{t('p.checkedHere')}</Rich></span>}
       </div>
       <Markdown text={tx(task.question)} />
 
@@ -224,7 +225,7 @@ export function TaskView(props: {
             <ul>
               {task.checklist!.map((c, i) => (
                 <li key={i}>
-                  {attempt?.ticks ? (attempt.ticks[i] ? '✅ ' : '⬜ ') : ''}
+                  {attempt?.ticks ? (attempt.ticks[i] ? <><Icon e="✅" />{' '}</> : <><Icon e="⬜" />{' '}</>) : ''}
                   {tx(c.text)} — {c.points} {t('p.pts')}
                 </li>
               ))}
@@ -271,21 +272,21 @@ export function TaskView(props: {
         />
       )}
       {(['upload', 'external'].includes(task.type) || (task.type === 'tool' && !['python', 'excel', 'html'].includes(task.tool ?? ''))) && (
-        <p className="hint-line">🛠️ {t('p.soon')}</p>
+        <p className="hint-line"><Icon e="🛠️" /> {t('p.soon')}</p>
       )}
 
       {/* solution for order / match / categorize / text / number */}
       {final && <Solution type={task.type} correct={correct} lang={lang} />}
       {final && attempt?.explain && (
         <div className="explain">
-          💡 <Markdown inline text={tx(attempt.explain)} />
+          <Icon e="💡" /> <Markdown inline text={tx(attempt.explain)} />
         </div>
       )}
 
       <div className="task-foot">
         {task.hints.length > 0 && !final && (
           <button disabled={hints >= task.hints.length} onClick={() => setHints(hints + 1)}>
-            💡 {t('p.hint')} ({hints}/{task.hints.length})
+            <Icon e="💡" /> {t('p.hint')} ({hints}/{task.hints.length})
           </button>
         )}
         <span style={{ flex: 1 }} />
@@ -297,7 +298,7 @@ export function TaskView(props: {
       </div>
       {task.hints.slice(0, hints).map((h, i) => (
         <div key={i} className="hint-box">
-          💡 <Markdown inline text={tx(h)} />
+          <Icon e="💡" /> <Markdown inline text={tx(h)} />
         </div>
       ))}
       {auto && task.graded && !attempt && <div className="hint-line">{t('p.oneTry')}</div>}
@@ -313,7 +314,7 @@ function PinCheck(props: { items: { text: L10n; points: number }[]; lang: Lang; 
   const [err, setErr] = useState('')
   return (
     <details className="pin-check">
-      <summary>🔑 {t('p.teacherHere')}</summary>
+      <summary><Icon e="🔑" /> {t('p.teacherHere')}</summary>
       {items.map((it, i) => (
         <label key={i} className="choice">
           <input type="checkbox" checked={ticks[i]} onChange={() => setTicks(ticks.map((x, k) => (k === i ? !x : x)))} />
@@ -340,11 +341,11 @@ function Solution({ type, correct, lang }: { type: string; correct: unknown; lan
   const { t } = useTranslation()
   const tx = (v: L10n | string) => (typeof v === 'string' ? v : v[lang])
   if (type === 'order')
-    return <div className="explain">✔ {(correct as (L10n | string)[]).map(tx).join(' → ')}</div>
+    return <div className="explain"><Icon e="✔" /> {(correct as (L10n | string)[]).map(tx).join(' → ')}</div>
   if (type === 'match')
     return (
       <div className="explain">
-        ✔ {(correct as { left: L10n; right: L10n }[]).map((p) => `${tx(p.left)} — ${tx(p.right)}`).join('; ')}
+        <Icon e="✔" /> {(correct as { left: L10n; right: L10n }[]).map((p) => `${tx(p.left)} — ${tx(p.right)}`).join('; ')}
       </div>
     )
   if (type === 'categorize')
@@ -352,7 +353,7 @@ function Solution({ type, correct, lang }: { type: string; correct: unknown; lan
       <div className="explain">
         {(correct as { name: L10n; items: L10n[] }[]).map((g, i) => (
           <div key={i}>
-            ✔ <b>{tx(g.name)}:</b> {g.items.map(tx).join(', ')}
+            <Icon e="✔" /> <b>{tx(g.name)}:</b> {g.items.map(tx).join(', ')}
           </div>
         ))}
       </div>
@@ -360,7 +361,7 @@ function Solution({ type, correct, lang }: { type: string; correct: unknown; lan
   if (type === 'text' || type === 'number')
     return (
       <div className="explain">
-        ✔ {t('p.rightAnswer')}: <b>{String(correct)}</b>
+        <Icon e="✔" /> {t('p.rightAnswer')}: <b>{String(correct)}</b>
       </div>
     )
   return null

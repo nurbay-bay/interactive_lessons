@@ -31,6 +31,7 @@ import { Bilgek } from '../Bilgek'
 import type { L10n, Lang, Lesson } from '../lesson/types'
 import { Markdown } from './Markdown'
 import { TaskView, type StudentTask } from './TaskView'
+import { Icon } from '../ui/Icon'
 
 type StudentLesson = Omit<Lesson, 'tasks'> & { tasks: Record<string, StudentTask> }
 const PREVIEW_STUDENT = { id: 0, name: '', grade: 0, class_id: 0, class_name: '' } as unknown as StudentSession
@@ -316,7 +317,7 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
     <>
     {preview && (
       <div className="preview-bar">
-        <span>👁 {t('pv.banner')}</span>
+        <span><Icon e="👁" /> {t('pv.banner')}</span>
         <span style={{ flex: 1 }} />
         <button onClick={resetPreview}>↺ {t('pv.reset')}</button>
         <button onClick={() => nav(-1)}>✕ {t('pv.close')}</button>
@@ -333,7 +334,7 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
             disabled={!stageOpen(control, i, stages.length)}
             title={stageOpen(control, i, stages.length) ? undefined : t('cl.lockedStage')}
           >
-            <span className="num">{!stageOpen(control, i, stages.length) ? '🔒' : stageDone(i) ? '✅' : i + 1}</span>
+            <span className="num">{!stageOpen(control, i, stages.length) ? <Icon e="🔒" /> : stageDone(i) ? <Icon e="✅" /> : i + 1}</span>
             <span>{tx(s.title)}</span>
           </button>
         ))}
@@ -342,25 +343,25 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
           onClick={() => go(stages.length)}
           disabled={!stageOpen(control, stages.length, stages.length)}
         >
-          <span className="num">🏁</span>
+          <span className="num"><Icon e="🏁" /></span>
           <span>{t('p.results')}</span>
         </button>
       </aside>
 
       <main className="stage-main">
-        {catchup ? <div className="card catchup-note">🔁 {t('hw.catchupBanner')}</div> : closed && <div className="card warn">{t('p.closed')}</div>}
+        {catchup ? <div className="card catchup-note"><Icon e="🔁" /> {t('hw.catchupBanner')}</div> : closed && <div className="card warn">{t('p.closed')}</div>}
         {control && (control.mode === 'teacher_led' || control.timer) && (
           <div className="led-bar">
-            {control.mode === 'teacher_led' && <span className="muted">🧑‍🏫 {t('cl.led')}</span>}
+            {control.mode === 'teacher_led' && <span className="muted"><Icon e="🧑‍🏫" /> {t('cl.led')}</span>}
             <span style={{ flex: 1 }} />
             <TimerPill timer={control.timer} offset={offset} />
           </div>
         )}
         {control?.group && !!studentId && <MyGroupBar group={control.group} lang={lang} sid={sid} studentId={studentId} />}
-        {pack && <div className="card ok-note" role="status">🎒 {t('p.packBanner')}</div>}
+        {pack && <div className="card ok-note" role="status"><Icon e="🎒" /> {t('p.packBanner')}</div>}
         {!preview && !pack && (netDown || queue.length > 0) && (
           <div className="card warn" role="status">
-            📴 {t('p.offlineBanner')}
+            <Icon e="📴" /> {t('p.offlineBanner')}
             {queue.length > 0 && <b> {t('p.offlineQueued', { n: queue.length })}</b>}
             {queue.length > 0 && signKey && <div className="muted">{t('p.offlineHandIn')}</div>}
           </div>
@@ -373,11 +374,11 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
             count={queue.length}
           />
         )}
-        {!preview && synced && !netDown && queue.length === 0 && <div className="card ok-note" role="status">✅ {t('p.synced')}</div>}
+        {!preview && synced && !netDown && queue.length === 0 && <div className="card ok-note" role="status"><Icon e="✅" /> {t('p.synced')}</div>}
         {!onResult && cur && (
           <>
             <h2 style={{ marginTop: 0 }}>
-              {cur.offline && '✋ '}
+              {cur.offline && <><Icon e="✋" />{' '}</>}
               {tx(cur.title)}
             </h2>
             {cur.students && <p className="muted">{tx(cur.students)}</p>}
@@ -418,13 +419,13 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
 
         <div className="stage-nav">
           <button disabled={stage === 0} onClick={() => go(stage - 1)}>
-            ◀ {t('back')}
+            <Icon e="◀" /> {t('back')}
           </button>
           <span style={{ flex: 1 }} />
-          {!onResult && !stageOpen(control, stage + 1, stages.length) && <span className="muted">🔒 {t('cl.waitTeacher')}</span>}
+          {!onResult && !stageOpen(control, stage + 1, stages.length) && <span className="muted"><Icon e="🔒" /> {t('cl.waitTeacher')}</span>}
           {!onResult && (
             <button className="primary" disabled={!stageOpen(control, stage + 1, stages.length)} onClick={() => go(stage + 1)}>
-              {stage === stages.length - 1 ? t('p.results') : t('p.next')} ▶
+              {stage === stages.length - 1 ? t('p.results') : t('p.next')} <Icon e="▶" />
             </button>
           )}
           {onResult && <button onClick={() => (preview ? nav(-1) : nav(pack ? '/pack' : '/student'))}>{preview ? t('pv.close') : t('p.toLessons')}</button>}
@@ -435,7 +436,7 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
         <div className="side-tabs">
           {(['glossary', 'notes', 'criteria'] as const).map((p) => (
             <button key={p} className={panel === p ? 'on' : ''} onClick={() => setPanel(panel === p ? null : p)} title={t(`p.${p}`)}>
-              {{ glossary: '📖', notes: '✍️', criteria: '🎯' }[p]}
+              {{ glossary: <Icon e="📖" />, notes: <Icon e="✍️" />, criteria: <Icon e="🎯" /> }[p]}
               <span className="side-label"> {t(`p.${p}`)}</span>
             </button>
           ))}
@@ -462,7 +463,7 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
                 <Markdown text={tx(s.notes)} />
               </div>
             ))}
-            <button onClick={() => window.print()}>🖨️ {t('p.print')}</button>
+            <button onClick={() => window.print()}><Icon e="🖨️" /> {t('p.print')}</button>
           </div>
         )}
         {panel === 'criteria' && (
@@ -499,7 +500,7 @@ function StarBlock(props: {
   const { lesson, attempts, lang, closed, submit, storageKey } = props
   return (
     <details className="card star-block">
-      <summary>★ {t('p.starTasks')}</summary>
+      <summary><Icon e="★" /> {t('p.starTasks')}</summary>
       {lesson.differentiation!.star.map((id) =>
         lesson.tasks[id] ? (
           <TaskView key={id} task={lesson.tasks[id]} attempt={attempts[id]} lang={lang} disabled={closed} onSubmit={(a) => submit(id, a)} storageKey={storageKey(id)} />
@@ -523,30 +524,30 @@ function ResultView(props: { result: ResultOut | null; lesson: StudentLesson; la
           <div className="big-mark">{result.mark}</div>
           <div>
             {result.points} / {result.max} {t('p.pts')}
-            {result.star_points > 0 && ` · ★ +${result.star_points}`}
+            {result.star_points > 0 && <> · <Icon e="★" /> +{result.star_points}</>}
           </div>
-          {offline ? <div className="muted">📴 {t('p.offlineResult')}</div> : result.preliminary && <div className="muted">⏳ {t('p.preliminary')}</div>}
+          {offline ? <div className="muted"><Icon e="📴" /> {t('p.offlineResult')}</div> : result.preliminary && <div className="muted"><Icon e="⏳" /> {t('p.preliminary')}</div>}
         </div>
       </div>
       {result.descriptors.map((d) => (
         <div key={d.id} className="card">
           <div style={{ display: 'flex', gap: 8 }}>
-            <span>{levelIcon[d.level]}</span>
+            <span><Icon e={levelIcon[d.level]} /></span>
             <span style={{ flex: 1 }}>{tx(d.text)}</span>
             <b>
               {d.points}/{d.max}
             </b>
           </div>
-          {d.recommendation && <div className="hint-box">💡 {tx(d.recommendation)}</div>}
+          {d.recommendation && <div className="hint-box"><Icon e="💡" /> {tx(d.recommendation)}</div>}
         </div>
       ))}
       {lesson.homework && (
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>🏠 {tx(lesson.homework.title)}</h3>
+          <h3 style={{ marginTop: 0 }}><Icon e="🏠" /> {tx(lesson.homework.title)}</h3>
           <Markdown text={tx(lesson.homework.text)} />
           {hwLink && (
             <Link to={hwLink}>
-              <button className="primary">🏠 {t('hw.open')}</button>
+              <button className="primary"><Icon e="🏠" /> {t('hw.open')}</button>
             </Link>
           )}
         </div>

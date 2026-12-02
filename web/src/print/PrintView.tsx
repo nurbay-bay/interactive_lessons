@@ -13,6 +13,7 @@ import { api } from '../api'
 import type { L10n, Lang, Lesson, Task } from '../lesson/types'
 import { Markdown } from '../student/Markdown'
 import { LETTERS, PARTS, answerKey, availableParts, cardItems, langsOf, paperTask, tasksInOrder, type PartId, type PrintLang } from './model'
+import { Icon } from '../ui/Icon'
 
 type Ctx = { sid: number; className: string; students: string[]; site: string }
 
@@ -62,11 +63,11 @@ export function PrintView() {
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <button onClick={() => nav(-1)}>← {t('back')}</button>
           <h2 style={{ margin: 0, flex: 1 }}>
-            🖨️ {t('pr.title')} · {lesson.meta.topic.ru}
+            <Icon e="🖨️" /> {t('pr.title')} · {lesson.meta.topic.ru}
             {ctx && ` · ${ctx.className}`}
           </h2>
           <button className="primary" disabled={!parts.size} onClick={() => window.print()}>
-            🖨️ {t('pr.print')}
+            <Icon e="🖨️" /> {t('pr.print')}
           </button>
         </div>
         <p className="muted">{t('pr.pdfHint')}</p>
@@ -118,7 +119,7 @@ function Sheets(props: { lesson: Lesson; lg: Lang; parts: Set<PartId>; copies: s
   const tasks = useMemo(() => tasksInOrder(L), [L])
   const stageUrl = (i: number) => (ctx ? `${ctx.site}/play/${ctx.sid}?stage=${i}` : '')
 
-  const Head = ({ title, name, student = true }: { title: string; name?: string; student?: boolean }) => (
+  const Head = ({ title, name, student = true }: { title: ReactNode; name?: string; student?: boolean }) => (
     <div className="sheet-head">
       <div className="sheet-topic">
         {tx(L.meta.topic)} · {L.meta.grade} {t('pr.grade')}
@@ -166,7 +167,7 @@ function Sheets(props: { lesson: Lesson; lg: Lang; parts: Set<PartId>; copies: s
         })}
         {tasks.some((x) => x.stage === null && L.differentiation?.star.includes(x.task.id)) && (
           <div className="paper-stage">
-            <h3>★ {t('pr.star')}</h3>
+            <h3><Icon e="★" /> {t('pr.star')}</h3>
             {tasks
               .filter((x) => x.stage === null && L.differentiation?.star.includes(x.task.id))
               .map(({ task }) => (
@@ -181,7 +182,7 @@ function Sheets(props: { lesson: Lesson; lg: Lang; parts: Set<PartId>; copies: s
   if (parts.has('notes'))
     each((name) => (
       <section className="sheet">
-        <Head title={`✍️ ${t('pr.notes')}`} name={name} />
+        <Head title={<><Icon e="✍️" /> {t('pr.notes')}</>} name={name} />
         {L.stages
           .filter((s) => s.notes)
           .map((s) => (
@@ -216,7 +217,7 @@ function Sheets(props: { lesson: Lesson; lg: Lang; parts: Set<PartId>; copies: s
         {copies.map((name, k) => (
           <div key={k} className="slip">
             <div className="sheet-topic">
-              🏠 {t('pr.homework')} · {tx(L.meta.topic)}
+              <Icon e="🏠" /> {t('pr.homework')} · {tx(L.meta.topic)}
               {name && ` · ${name}`}
             </div>
             <h3>{tx(hw.title)}</h3>
@@ -242,7 +243,7 @@ function Sheets(props: { lesson: Lesson; lg: Lang; parts: Set<PartId>; copies: s
       out.push(
         <section className="sheet" key={`cards-${p.id}`}>
           <div className="sheet-topic">
-            ✂️ {tx(p.title)} — {t('pr.cutHint')}
+            <Icon e="✂️" /> {tx(p.title)} — {t('pr.cutHint')}
           </div>
           <div className="cards">
             {cardItems(tx(p.content)).map((c, i) => (
@@ -257,7 +258,7 @@ function Sheets(props: { lesson: Lesson; lg: Lang; parts: Set<PartId>; copies: s
   if (parts.has('key'))
     out.push(
       <section className="sheet" key="key">
-        <Head title={`🔑 ${t('pr.keyTitle')}`} student={false} />
+        <Head title={<><Icon e="🔑" /> {t('pr.keyTitle')}</>} student={false} />
         {tasks.length > 0 && (
           <table className="sheet-table">
             <thead>
@@ -312,7 +313,7 @@ function PaperTaskView({ n, task, lg }: { n: number; task: Task; lg: Lang }) {
           <div className="paper-hint">{p.multi ? t('pr.chooseMany') : t('pr.chooseOne')}</div>
           {p.options.map((o, i) => (
             <div key={i} className="paper-opt">
-              ☐ {LETTERS[i]}) <Markdown inline text={tx(o)} />
+              <Icon e="☐" /> {LETTERS[i]}) <Markdown inline text={tx(o)} />
             </div>
           ))}
         </>
@@ -322,7 +323,7 @@ function PaperTaskView({ n, task, lg }: { n: number; task: Task; lg: Lang }) {
           <div key={i} className="paper-opt">
             {i + 1}. <Markdown inline text={tx(s)} />{' '}
             <span className="nowrap">
-              — ☐ {t('p.true')} ☐ {t('p.false')}
+              — <Icon e="☐" /> {t('p.true')} <Icon e="☐" /> {t('p.false')}
             </span>
           </div>
         ))}
@@ -386,7 +387,7 @@ function PaperTaskView({ n, task, lg }: { n: number; task: Task; lg: Lang }) {
             <Lines n={2} />
           </div>
         ))}
-      {p.kind === 'computer' && <div className="paper-hint">💻 {t('pr.computer')}</div>}
+      {p.kind === 'computer' && <div className="paper-hint"><Icon e="💻" /> {t('pr.computer')}</div>}
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { buildKsp, kspFileName } from '../ksp/model'
 import type { DocLang } from '../ksp/profile'
 import { useKspProfiles } from '../ksp/useProfiles'
 import type { Lesson } from '../lesson/types'
+import { Icon } from '../ui/Icon'
 
 /** «📄 КСП (Word)» button with a small dialog: profile, language, class, date. */
 export function KspExportButton({ lesson, lessonId, grade }: { lesson?: Lesson | null; lessonId?: number; grade: number }) {
@@ -14,7 +15,7 @@ export function KspExportButton({ lesson, lessonId, grade }: { lesson?: Lesson |
   return (
     <span style={{ position: 'relative', display: 'inline-block' }}>
       <button onClick={() => setOpen(!open)} disabled={!lesson && !lessonId} title={t('k.exportHint')}>
-        📄 {t('k.export')}
+        <Icon e="📄" /> {t('k.export')}
       </button>
       {open && <KspDialog lesson={lesson} lessonId={lessonId} grade={grade} onClose={() => setOpen(false)} />}
     </span>
@@ -77,7 +78,7 @@ function KspDialog({ lesson, lessonId, grade, onClose }: { lesson?: Lesson | nul
               <select value={profile.id} onChange={(e) => { setProfileId(e.target.value); setLang(null) }} style={{ flex: 1 }}>
                 {state.profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
-              <Link to="/teacher/ksp"><button title={t('k.profiles')}>⚙️</button></Link>
+              <Link to="/teacher/ksp"><button title={t('k.profiles')}><Icon e="⚙️" /></button></Link>
             </span>
           </label>
           <div className="field">
@@ -101,7 +102,7 @@ function KspDialog({ lesson, lessonId, grade, onClose }: { lesson?: Lesson | nul
           {msg && <p className="error" style={{ margin: 0 }}>{msg}</p>}
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             <button onClick={onClose}>{t('k.cancel')}</button>
-            <button className="primary" disabled={busy} onClick={download}>⬇ {busy ? '…' : t('k.download')}</button>
+            <button className="primary" disabled={busy} onClick={download}><Icon e="⬇" /> {busy ? '…' : t('k.download')}</button>
           </div>
         </div>
       )}

@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { L10n, Lang } from '../../lesson/types'
 import { previewDoc, type HtmlAnswer, type HtmlConfig } from './check'
+import { Icon } from '../../ui/Icon'
 
 export type HtPublicCheck = { name?: L10n | null; points: number; type: string; selector?: string; property?: string; value?: string | string[]; text?: string; min?: number; max?: number; attr?: Record<string, string> }
 export type HtOutcome = {
@@ -120,14 +121,14 @@ export function HtmlTool(props: {
           ))}
         </div>
         <button onClick={() => setShown(previewDoc(doc))}>⟳ {t('ht.refresh')}</button>
-        <button onClick={() => setBig(!big)}>{big ? `⤡ ${t('ht.small')}` : `⛶ ${t('ht.big')}`}</button>
+        <button onClick={() => setBig(!big)}>{big ? `⤡ ${t('ht.small')}` : <><Icon e="⛶" /> {t('ht.big')}</>}</button>
         {!disabled && <button onClick={reset}>↺ {t('py.reset')}</button>}
         <span style={{ flex: 1 }} className="muted">
-          {busy && `🔍 ${t('py.checking')}`}
+          {busy && <><Icon e="🔍" /> {t('py.checking')}</>}
         </span>
         {onCheck && !disabled && (
           <button className="primary" disabled={busy || noAttempts} onClick={check}>
-            ✅ {t('p.check')}
+            <Icon e="✅" /> {t('p.check')}
             {outcome?.attempts_left != null ? ` (${t('py.left', { n: outcome.attempts_left })})` : ''}
           </button>
         )}
@@ -148,7 +149,7 @@ export function HtmlTool(props: {
             const r = outcome?.checks?.[i]
             return (
               <div key={i} className={`pycheck ${r ? (r.ok ? 'ok' : 'bad') : ''}`}>
-                <span>{r ? (r.ok ? '✅' : '❌') : '⬜'}</span>
+                <span>{r ? (r.ok ? <Icon e="✅" /> : <Icon e="❌" />) : <Icon e="⬜" />}</span>
                 <div style={{ flex: 1 }}>
                   {tx(c.name) || checkTitle(c, t)}
                   {r && !r.ok && <div className="error">{failText(r, t)}</div>}

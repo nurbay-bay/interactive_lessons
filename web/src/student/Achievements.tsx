@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Progress } from '../api'
+import { Icon } from '../ui/Icon'
 
 /** The student's own XP, level and badges. Never a rating of the class. */
 export function Achievements({ studentId }: { studentId: number }) {
@@ -15,7 +16,7 @@ export function Achievements({ studentId }: { studentId: number }) {
     <section className="card achievements" style={{ marginTop: 16 }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <b>{t('gf.level', { n: p.level })}</b>
-        <span>⭐ {p.xp} XP</span>
+        <span><Icon e="⭐" /> {p.xp} XP</span>
         <span className="muted">{t('gf.toNext', { n: p.to - p.xp })}</span>
       </div>
       <progress value={p.into} max={p.span} style={{ width: '100%' }} />
@@ -27,7 +28,7 @@ export function Achievements({ studentId }: { studentId: number }) {
             title={have.has(c.code) ? t(`gf.b.${c.code}.desc`) : t('gf.locked')}
             style={{ opacity: have.has(c.code) ? 1 : 0.35, fontSize: '0.95em' }}
           >
-            {t(`gf.b.${c.code}.icon`)} {t(`gf.b.${c.code}.name`)}
+            <Icon e={t(`gf.b.${c.code}.icon`)} size="1.4em" /> {t(`gf.b.${c.code}.name`)}
           </span>
         ))}
       </div>

@@ -7,6 +7,7 @@ import { DEFAULT_TITLES, defaultProfile, isCustom, newId, type DocLang, type Ksp
 import { useKspProfiles } from '../ksp/useProfiles'
 import { convertLesson } from '../lesson/convert'
 import exampleLesson from '../../../docs/examples/5-q1-history-of-computing.lesson.md?raw'
+import { Icon } from '../ui/Icon'
 
 /** Settings → КСП profiles: per school, which parts of the plan go to Word, their order and names. */
 export function KspProfiles() {
@@ -59,8 +60,8 @@ export function KspProfiles() {
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
         <button onClick={() => nav('/teacher')}>← {t('back')}</button>
         <h2 style={{ margin: 0, flex: 1 }}>{t('k.profiles')}</h2>
-        <button onClick={tryOnExample} title={t('k.tryHint')}>📄 {t('k.try')}</button>
-        <button className="primary" disabled={!dirty} onClick={save}>💾 {t('t.save')}</button>
+        <button onClick={tryOnExample} title={t('k.tryHint')}><Icon e="📄" /> {t('k.try')}</button>
+        <button className="primary" disabled={!dirty} onClick={save}><Icon e="💾" /> {t('t.save')}</button>
       </div>
       <p className="muted" style={{ marginTop: 0 }}>{t('k.profilesHint')}</p>
       {msg && <p className={msg === t('k.saved') ? 'ok-msg' : 'error'}>{msg}</p>}
@@ -69,11 +70,11 @@ export function KspProfiles() {
         {profiles.map((x) => (
           <button key={x.id} className={x.id === p.id ? 'primary' : ''} onClick={() => setCur(x.id)}>{x.name || '—'}</button>
         ))}
-        <button onClick={() => { const n = defaultProfile(newId('p'), t('k.newName')); setProfiles([...profiles, n], n.id) }}>➕ {t('k.new')}</button>
+        <button onClick={() => { const n = defaultProfile(newId('p'), t('k.newName')); setProfiles([...profiles, n], n.id) }}><Icon e="➕" /> {t('k.new')}</button>
         <button onClick={() => { const c = { ...structuredClone(p), id: newId('p'), name: `${p.name} (2)` }; setProfiles([...profiles, c], c.id) }}>⧉ {t('k.copy')}</button>
         {profiles.length > 1 && (
           <button onClick={() => { if (confirm(t('k.confirmDelete', { name: p.name }))) setProfiles(profiles.filter((x) => x.id !== p.id), profiles.find((x) => x.id !== p.id)!.id) }}>
-            🗑 {t('k.delete')}
+            <Icon e="🗑" /> {t('k.delete')}
           </button>
         )}
       </div>
@@ -135,7 +136,7 @@ function SectionList({ title, list, onChange, onAdd }: { title: string; list: Se
           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
             <input type="checkbox" checked={s.on} onChange={(e) => set(i, { ...s, on: e.target.checked })} />
             <span style={{ flex: 1, fontWeight: 600 }}>
-              {isCustom(s.id) ? `✏️ ${t('k.custom')}` : (DEFAULT_TITLES as Record<string, { ru: string }>)[s.id]?.ru}
+              {isCustom(s.id) ? <><Icon e="✏️" /> {t('k.custom')}</> : (DEFAULT_TITLES as Record<string, { ru: string }>)[s.id]?.ru}
             </span>
             <button className="mini" onClick={() => move(i, -1)} disabled={i === 0}>↑</button>
             <button className="mini" onClick={() => move(i, 1)} disabled={i === list.length - 1}>↓</button>
@@ -156,7 +157,7 @@ function SectionList({ title, list, onChange, onAdd }: { title: string; list: Se
           )}
         </div>
       ))}
-      {onAdd && <button onClick={onAdd}>➕ {t('k.addRow')}</button>}
+      {onAdd && <button onClick={onAdd}><Icon e="➕" /> {t('k.addRow')}</button>}
     </div>
   )
 }

@@ -16,6 +16,7 @@ import type { L10n, Lang } from '../../lesson/types'
 import { bootPython, runPython, stopPython, type PyError, type RunResult, type TurtleCmd } from './runner'
 import { TurtleCanvas } from './TurtleCanvas'
 import { explainError } from './errors'
+import { Icon } from '../../ui/Icon'
 
 export type PublicCheck = { name?: L10n | null; points: number; type: string; input?: string; output?: string; expr?: string; expect?: unknown }
 export type CheckOutcome = {
@@ -151,20 +152,20 @@ export function PythonTool(props: {
     <div className="pytool">
       <div className="pytool-bar">
         <button className="primary" disabled={state !== 'idle'} onClick={() => { setInputs([]); run([]) }}>
-          ▶ {t('py.run')}
+          <Icon e="▶" /> {t('py.run')}
         </button>
         <button disabled={state !== 'running'} onClick={() => stopPython()}>
-          ⏹ {t('py.stop')}
+          <Icon e="⏹" /> {t('py.stop')}
         </button>
         {!disabled && !shared && <button onClick={reset}>↺ {t('py.reset')}</button>}
         <span style={{ flex: 1 }} className="muted">
-          {state === 'loading' && `⏳ ${t('py.loading')}`}
-          {state === 'running' && `⚙️ ${t('py.running')}`}
-          {state === 'checking' && `🔍 ${t('py.checking')}`}
+          {state === 'loading' && <><Icon e="⏳" /> {t('py.loading')}</>}
+          {state === 'running' && <><Icon e="⚙️" /> {t('py.running')}</>}
+          {state === 'checking' && <><Icon e="🔍" /> {t('py.checking')}</>}
         </span>
         {onCheck && !disabled && (
           <button className="primary" disabled={state !== 'idle' || noAttempts} onClick={check}>
-            ✅ {t('p.check')}
+            <Icon e="✅" /> {t('p.check')}
             {outcome?.attempts_left != null ? ` (${t('py.left', { n: outcome.attempts_left })})` : ''}
           </button>
         )}
@@ -203,7 +204,7 @@ export function PythonTool(props: {
             const r = outcome?.checks?.[i]
             return (
               <div key={i} className={`pycheck ${r ? (r.ok ? 'ok' : 'bad') : ''}`}>
-                <span>{r ? (r.ok ? '✅' : '❌') : '⬜'}</span>
+                <span>{r ? (r.ok ? <Icon e="✅" /> : <Icon e="❌" />) : <Icon e="⬜" />}</span>
                 <div style={{ flex: 1 }}>
                   {tx(c.name) || checkTitle(c, t)}
                   {c.input !== undefined && (

@@ -17,6 +17,7 @@ import { isGame, isHealth } from '../interactives/catalog'
 import { ProjectorGame } from '../interactives/ProjectorGame'
 import { HealthRun } from '../interactives/Health'
 import { ProjectorInteractive } from '../interactives/ProjectorInteractive'
+import { Icon } from '../ui/Icon'
 
 type PLesson = Omit<Lesson, 'tasks'> & { tasks: Record<string, StudentTask> }
 const POLL_MS = 2000
@@ -53,7 +54,7 @@ export function Projector() {
   const lastPick = useRef<number | null | undefined>(undefined)
 
   useEffect(() => {
-    document.title = 'BilimAll · 📽️'
+    document.title = 'BilimAll'
     api.projector(sid).then(setData, () => setError(t('serverDown')))
   }, [sid, t])
 
@@ -163,16 +164,16 @@ export function Projector() {
           {data.session.class_name} · {tx(data.session.topic)}
         </span>
         <span className="pj-stage">
-          {c.stage + 1}/{stageCount} · {stage?.offline ? '✋ ' : ''}
+          {c.stage + 1}/{stageCount} · {stage?.offline ? <><Icon e="✋" />{' '}</> : ''}
           {tx(stage?.title)}
         </span>
         <LessonClock started={data.session.started_at} duration={data.session.duration} offset={offset} />
         <span className="pj-count" title={t('cl.joinedHint')}>
-          👥 {live.joined}/{live.present}
+          <Icon e="👥" /> {live.joined}/{live.present}
         </span>
         <BigTimer timer={c.timer} offset={offset} />
       </header>
-      {c.locked && <div className="pj-attention-note">👀 {t('cl.attentionProj')}</div>}
+      {c.locked && <div className="pj-attention-note"><Icon e="👀" /> {t('cl.attentionProj')}</div>}
 
       <main className="pj-body">
         {game ? (
@@ -193,17 +194,17 @@ export function Projector() {
       {bar ? (
         <footer className="pj-bar">
           <button disabled={c.stage === 0} onClick={() => send({ move: -1 })} aria-label={t('cl.prev')}>
-            ◀
+            <Icon e="◀" />
           </button>
           <button disabled={c.stage >= stageCount - 1} onClick={() => send({ move: 1 })} aria-label={t('cl.next')}>
-            ▶
+            <Icon e="▶" />
           </button>
           <span className="lc-sep" />
-          {!c.timer && <button onClick={() => send({ timer: 'start' })}>⏱ {t('cl.timerStart', { m: stage?.minutes || 5 })}</button>}
-          {c.timer?.ends_at && <button onClick={() => send({ timer: 'pause' })}>⏸</button>}
-          {c.timer && !c.timer.ends_at && <button onClick={() => send({ timer: 'resume' })}>▶</button>}
+          {!c.timer && <button onClick={() => send({ timer: 'start' })}><Icon e="⏱" /> {t('cl.timerStart', { m: stage?.minutes || 5 })}</button>}
+          {c.timer?.ends_at && <button onClick={() => send({ timer: 'pause' })}><Icon e="⏸" /></button>}
+          {c.timer && !c.timer.ends_at && <button onClick={() => send({ timer: 'resume' })}><Icon e="▶" /></button>}
           {c.timer && <button onClick={() => send({ timer: 'add', seconds: 60 })}>+1 {t('cl.min')}</button>}
-          {c.timer && <button onClick={() => send({ timer: 'stop' })} aria-label={t('cl.stop')}>⏹</button>}
+          {c.timer && <button onClick={() => send({ timer: 'stop' })} aria-label={t('cl.stop')}><Icon e="⏹" /></button>}
           <span className="lc-sep" />
           {running && (
             <button className="primary" onClick={() => send({ run: '' })}>
@@ -211,9 +212,9 @@ export function Projector() {
             </button>
           )}
           <button className={c.locked ? 'primary' : ''} onClick={() => send({ locked: !c.locked })}>
-            👀 {c.locked ? t('cl.attentionOff') : t('cl.attentionOn')}
+            <Icon e="👀" /> {c.locked ? t('cl.attentionOff') : t('cl.attentionOn')}
           </button>
-          <button onClick={() => send({ pick: true })}>🎲 {t('cl.pick')}</button>
+          <button onClick={() => send({ pick: true })}><Icon e="🎲" /> {t('cl.pick')}</button>
           <div className="seg">
             {(['stage', 'live', 'glossary', 'groups'] as const).map((v) => (
               <button key={v} className={c.show === v ? 'on' : ''} onClick={() => send({ show: v })}>
@@ -228,7 +229,7 @@ export function Projector() {
             ◐ {t('cl.contrast')}
           </button>
           <button onClick={() => document.documentElement.requestFullscreen().catch(() => {})} title="F">
-            ⛶ {t('cl.fullscreen')}
+            <Icon e="⛶" /> {t('cl.fullscreen')}
           </button>
           <button onClick={() => setBar((v) => (writeFlag('projector-bar', !v), !v))} title={t('cl.keys')}>
             ▾ {t('cl.hide')}
@@ -243,7 +244,7 @@ export function Projector() {
       {pickShown && c.pick && (
         <div className="pj-pick" onClick={() => setPickShown(false)}>
           <div>
-            <div className="muted">🎲 {t('cl.picked')}</div>
+            <div className="muted"><Icon e="🎲" /> {t('cl.picked')}</div>
             <b>{c.pick.name}</b>
           </div>
         </div>
@@ -284,8 +285,8 @@ function BigTimer({ timer, offset }: { timer: Timer; offset: number }) {
   const cls = left <= 0 ? 'over' : left <= 60 ? 'soon' : ''
   return (
     <span className={`pj-timer ${cls}`} role="timer">
-      {left <= 0 ? `⏰ ${t('cl.timeUp')}` : fmtClock(Math.ceil(left))}
-      {timer && !timer.ends_at && ' ⏸'}
+      {left <= 0 ? <><Icon e="⏰" /> {t('cl.timeUp')}</> : fmtClock(Math.ceil(left))}
+      {timer && !timer.ends_at && <>{' '}<Icon e="⏸" /></>}
     </span>
   )
 }
@@ -297,7 +298,7 @@ function LessonClock({ started, duration, offset }: { started: string; duration:
   if (min < 0 || min > duration * 3) return null // a lesson started long ago and reopened: the clock means nothing
   return (
     <span className={min > duration ? 'error' : 'muted'} title={t('cl.lessonTime')}>
-      🕐 {Math.floor(min)}/{duration} {t('cl.min')}
+      <Icon e="🕐" /> {Math.floor(min)}/{duration} {t('cl.min')}
     </span>
   )
 }
@@ -313,11 +314,11 @@ function StageView(props: { lesson: PLesson; index: number; lang: Lang; values: 
   return (
     <div className="pj-stage-view">
       <h1>
-        {st.offline && '✋ '}
+        {st.offline && <><Icon e="✋" />{' '}</>}
         {tx(st.title)}
         {st.minutes ? <span className="muted pj-min"> · {st.minutes} {t('cl.min')}</span> : null}
       </h1>
-      {st.offline && <p className="muted">✋ {t('cl.offlineStage')}</p>}
+      {st.offline && <p className="muted"><Icon e="✋" /> {t('cl.offlineStage')}</p>}
       {st.students && <p className="pj-lead">{tx(st.students)}</p>}
       {st.content && <Markdown text={tx(st.content)} />}
       {st.notes && (
@@ -345,10 +346,10 @@ function PTask({ task, lang }: { task: StudentTask; lang: Lang }) {
     <section className="pj-task">
       <div className="pj-task-head">
         <span className="pill">
-          {task.level === 'star' ? '★' : task.level}
+          {task.level === 'star' ? <Icon e="★" /> : task.level}
           {task.graded && task.points ? ` · ${task.points} ${t('p.pts')}` : ''}
         </span>
-        {task.tool && <span className="pill">💻 {task.tool}</span>}
+        {task.tool && <span className="pill"><Icon e="💻" /> {task.tool}</span>}
       </div>
       <Markdown text={tx(task.question)} />
       {task.options && (
@@ -417,7 +418,7 @@ function LiveView({ lesson, live, lang }: { lesson: PLesson; live: ProjectorLive
             <div className="pj-big">
               {lights.map(([k, v]) => (
                 <span key={k} style={{ marginRight: '0.6em' }}>
-                  {LIGHT[k]} {v}
+                  <Icon e={LIGHT[k]} /> {v}
                 </span>
               ))}
             </div>
@@ -457,7 +458,7 @@ function GlossaryView({ lesson, lang }: { lesson: PLesson; lang: Lang }) {
   const other: Lang = lang === 'ru' ? 'kz' : 'ru'
   return (
     <div>
-      <h1>📖 {t('p.glossary')}</h1>
+      <h1><Icon e="📖" /> {t('p.glossary')}</h1>
       <table className="pj-gloss">
         <tbody>
           {lesson.glossary.map((g, i) => (

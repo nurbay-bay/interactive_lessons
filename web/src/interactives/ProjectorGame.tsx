@@ -9,6 +9,7 @@ import { Markdown } from '../student/Markdown'
 import { iconOf, txt } from './catalog'
 import { Picture } from './GameQuestion'
 import { TILES, gameQuestions } from './gameModel'
+import { Icon } from '../ui/Icon'
 
 export function ProjectorGame(props: {
   item: Interactive
@@ -48,11 +49,11 @@ export function ProjectorGame(props: {
     return (
       <div className="pg pg-end">
         <h1>
-          🏁 {txt(item.title, lang)} — {t('gm.results')}
+          <Icon e="🏁" /> {txt(item.title, lang)} — {t('gm.results')}
         </h1>
         <div className="pg-end-grid">
           <section>
-            <div className="pj-big">⭐ {stats?.avg_score ?? 0}</div>
+            <div className="pj-big"><Icon e="⭐" /> {stats?.avg_score ?? 0}</div>
             <div className="muted">{t('gm.avgScore', { n: stats?.players ?? 0 })}</div>
             {per.map((p, i) => (
               <div key={i} className="pj-row">
@@ -71,7 +72,7 @@ export function ProjectorGame(props: {
               <ol className="pg-top">
                 {stats.top.map((x, i) => (
                   <li key={i}>
-                    <span>{['🥇', '🥈', '🥉', '4.', '5.'][i]}</span> {x.name} <b>{x.score}</b>
+                    <span>{i < 3 ? <Icon e={['🥇', '🥈', '🥉'][i]} /> : `${i + 1}.`}</span> {x.name} <b>{x.score}</b>
                   </li>
                 ))}
               </ol>
@@ -81,7 +82,7 @@ export function ProjectorGame(props: {
           </section>
         </div>
         <div className="pg-actions">
-          <button onClick={() => send({ leaderboard: !game.board })}>🏆 {game.board ? t('gm.hideTop') : t('gm.showTop')}</button>
+          <button onClick={() => send({ leaderboard: !game.board })}><Icon e="🏆" /> {game.board ? t('gm.hideTop') : t('gm.showTop')}</button>
           <button className="primary" onClick={() => send({ game: '' })}>
             ■ {t('gm.close')}
           </button>
@@ -94,11 +95,11 @@ export function ProjectorGame(props: {
     <div className="pg">
       <div className="pg-head">
         <span>
-          {iconOf(item.template)} {txt(item.title, lang)} · {t('gm.question', { n: game.q + 1, m: game.count })}
+          <Icon e={iconOf(item.template)} /> {txt(item.title, lang)} · {t('gm.question', { n: game.q + 1, m: game.count })}
         </span>
         <span style={{ flex: 1 }} />
         <span className="pg-answered">
-          👥 {answered}/{present}
+          <Icon e="👥" /> {answered}/{present}
         </span>
         {game.phase === 'question' && <span className={`pg-timer ${left <= 5 ? 'soon' : ''}`}>{Math.max(0, Math.ceil(left))}</span>}
       </div>
@@ -152,19 +153,19 @@ export function ProjectorGame(props: {
           {game.phase === 'reveal' && typeof sol?.correct === 'string' && <div className="pg-answer">{sol.correct}</div>}
         </>
       )}
-      {q.type === 'crossword' && <p className="pj-lead">✏️ {t('gm.crossOnPcs', { n: q.grid?.[lang].words.length ?? 0 })}</p>}
+      {q.type === 'crossword' && <p className="pj-lead"><Icon e="✏️" /> {t('gm.crossOnPcs', { n: q.grid?.[lang].words.length ?? 0 })}</p>}
       {game.phase === 'reveal' && (
         <p className="pj-lead">
-          ✅ {t('gm.rightCount', { n: stats?.right ?? 0, m: answered })}
-          {sol?.explain && <span> · 💡 {tx(sol.explain)}</span>}
+          <Icon e="✅" /> {t('gm.rightCount', { n: stats?.right ?? 0, m: answered })}
+          {sol?.explain && <span> · <Icon e="💡" /> {tx(sol.explain)}</span>}
         </p>
       )}
       <div className="pg-actions">
         {game.phase === 'question' ? (
-          <button onClick={() => send({ game_step: 'reveal', q: game.q })}>👁 {t('gm.reveal')}</button>
+          <button onClick={() => send({ game_step: 'reveal', q: game.q })}><Icon e="👁" /> {t('gm.reveal')}</button>
         ) : (
           <button className="primary" onClick={() => send({ game_step: 'next', q: game.q })}>
-            {game.q + 1 >= game.count ? `🏁 ${t('gm.results')}` : `${t('gm.nextQ')} ▶`}
+            {game.q + 1 >= game.count ? <><Icon e="🏁" /> {t('gm.results')}</> : <>{t('gm.nextQ')} <Icon e="▶" /></>}
           </button>
         )}
         <button onClick={() => send({ game: '' })}>■ {t('ia.stop')}</button>

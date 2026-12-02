@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Interactive, Lang, Lesson } from '../lesson/types'
 import { iconOf, inventorParts, parseStop, pickPair, txt, whichItems, type Stop } from './catalog'
+import { Icon, Rich } from '../ui/Icon'
 
 type Props = { item: Interactive; lang: Lang; saved?: unknown; onSave: (v: unknown) => Promise<unknown> }
 
@@ -12,7 +13,7 @@ function Head({ item, lang, right }: { item: Interactive; lang: Lang; right?: Re
   return (
     <div className="task-head">
       <h3 style={{ margin: 0, flex: 1 }}>
-        {iconOf(item.template)} {txt(item.title, lang)}
+        <Icon e={iconOf(item.template)} /> {txt(item.title, lang)}
         {item.minutes ? <span className="muted" style={{ fontWeight: 400, fontSize: '0.8em' }}> · {item.minutes} {t('t.min')}</span> : null}
       </h3>
       {right}
@@ -60,7 +61,7 @@ export function Abacus({ item, lang, saved, onSave }: Props) {
           {targets.length > 1 && <span className="muted"> · {solved + 1}/{targets.length}</span>}
         </p>
       ) : targets.length ? (
-        <p className="ok-note">✅ {t('ia.abacusDone')}</p>
+        <p className="ok-note"><Icon e="✅" /> {t('ia.abacusDone')}</p>
       ) : null}
       <div className="abacus" role="group" aria-label={txt(item.title, lang)}>
         {[...digits.keys()].reverse().map((row) => (
@@ -81,7 +82,7 @@ export function Abacus({ item, lang, saved, onSave }: Props) {
         ))}
       </div>
       <p className={`ab-value ${hit ? 'ok' : ''}`} role="status">
-        {t('ia.abacusValue')}: <b>{value}</b> {hit && '✅'}
+        {t('ia.abacusValue')}: <b>{value}</b> {hit && <Icon e="✅" />}
       </p>
     </div>
   )
@@ -112,11 +113,11 @@ export function Timeline({ item, lang, saved, onSave }: Props) {
   if (!s) return null
   return (
     <div className="card">
-      <Head item={item} lang={lang} right={<span className="pill">👣 {seen.size}/{stops.length}</span>} />
+      <Head item={item} lang={lang} right={<span className="pill"><Icon e="👣" /> {seen.size}/{stops.length}</span>} />
       <div className="tl-strip" role="tablist" ref={strip}>
         {stops.map((x, i) => (
           <button key={i} role="tab" aria-selected={i === cur} className={`tl-stop ${i === cur ? 'cur' : ''} ${seen.has(i) ? 'seen' : ''}`} onClick={() => go(i)}>
-            <span className="tl-dot">{x.icon ?? (seen.has(i) ? '●' : '○')}</span>
+            <span className="tl-dot">{x.icon ? <Icon e={x.icon} /> : seen.has(i) ? '●' : '○'}</span>
             <span className="tl-year">{x.year ?? '…'}</span>
             <span className="tl-name">{txt(x.title, lang)}</span>
           </button>
@@ -129,12 +130,12 @@ export function Timeline({ item, lang, saved, onSave }: Props) {
       </div>
       <div className="task-foot">
         <button disabled={cur === 0} onClick={() => go(cur - 1)}>
-          ◀ {t('ia.earlier')}
+          <Icon e="◀" /> {t('ia.earlier')}
         </button>
         <span style={{ flex: 1 }} />
-        {seen.size >= stops.length && <span className="ok-note">✅ {t('ia.timelineDone')}</span>}
+        {seen.size >= stops.length && <span className="ok-note"><Icon e="✅" /> {t('ia.timelineDone')}</span>}
         <button className="primary" disabled={cur >= stops.length - 1} onClick={() => go(cur + 1)}>
-          {t('ia.later')} ▶
+          {t('ia.later')} <Icon e="▶" />
         </button>
       </div>
     </div>
@@ -194,11 +195,11 @@ export function WhichFirst({ item, lesson, lang, saved, onSave }: Props & { less
   }
   return (
     <div className="card">
-      <Head item={item} lang={lang} right={phase === 'play' ? <span className={`timer-pill ${left <= 10 ? 'soon' : ''}`}>⏱ {left}</span> : best ? <span className="pill">🏆 {best}</span> : null} />
+      <Head item={item} lang={lang} right={phase === 'play' ? <span className={`timer-pill ${left <= 10 ? 'soon' : ''}`}><Icon e="⏱" /> {left}</span> : best ? <span className="pill"><Icon e="🏆" /> {best}</span> : null} />
       {phase === 'ready' && (
         <>
           <p>{t('ia.whichRules', { s: seconds })}{goal ? ` ${t('ia.whichGoal', { n: goal })}` : ''}</p>
-          <button className="primary" onClick={start}>▶ {t('ia.play')}</button>
+          <button className="primary" onClick={start}><Icon e="▶" /> {t('ia.play')}</button>
         </>
       )}
       {phase === 'play' && (
@@ -213,14 +214,14 @@ export function WhichFirst({ item, lesson, lang, saved, onSave }: Props & { less
             ))}
           </div>
           <p role="status">
-            ✅ {score} / {total}
+            <Icon e="✅" /> {score} / {total}
           </p>
         </>
       )}
       {phase === 'end' && (
         <>
           <p className="wf-result" role="status">
-            {t('ia.whichResult', { score, total })} {goal > 0 && score >= goal && `⭐ ${t('ia.goalReached')}`}
+            {t('ia.whichResult', { score, total })} {goal > 0 && score >= goal && <><Icon e="⭐" /> {t('ia.goalReached')}</>}
           </p>
           <button onClick={start}>↺ {t('ia.again')}</button>
         </>
@@ -265,7 +266,7 @@ export function InventorLab({ item, lang, saved, onSave }: Props) {
       </label>
       {ready && <InventionCard parts={parts} value={{ choices, name, text }} lang={lang} />}
       <div className="task-foot">
-        <span style={{ flex: 1 }}>{done && `✅ ${t('p.saved')}`}</span>
+        <span style={{ flex: 1 }}>{done && <><Icon e="✅" /> {t('p.saved')}</>}</span>
         <button className="primary" disabled={!ready} onClick={() => onSave({ choices, name: name.trim(), text: text.trim() }).then(() => setDone(true))}>
           {t('p.send')}
         </button>
@@ -277,8 +278,8 @@ export function InventorLab({ item, lang, saved, onSave }: Props) {
 export function InventionCard({ parts, value, lang }: { parts: { name: unknown; options: unknown[] }[]; value: { choices?: number[]; name?: string; text?: string }; lang: Lang }) {
   return (
     <div className="il-card">
-      <b>💡 {value.name}</b>
-      <div className="muted">{(value.choices ?? []).map((c, i) => txt(parts[i]?.options[c], lang)).filter(Boolean).join(' · ')}</div>
+      <b><Icon e="💡" /> {value.name}</b>
+      <div className="muted"><Rich>{(value.choices ?? []).map((c, i) => txt(parts[i]?.options[c], lang)).filter(Boolean).join(' · ')}</Rich></div>
       {value.text && <div>{value.text}</div>}
     </div>
   )

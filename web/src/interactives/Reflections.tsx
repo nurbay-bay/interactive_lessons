@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Interactive, L10n, Lang } from '../lesson/types'
 import { FINISH_STARTERS, TARGET_SECTORS, iconOf, lightOf, txt, type ReflectionValue } from './catalog'
+import { Icon } from '../ui/Icon'
 
 type Props = { item: Interactive; lang: Lang; saved?: unknown; onSave: (v: ReflectionValue) => Promise<unknown> }
 
@@ -42,11 +43,11 @@ function Frame({ item, lang, ready, value, onSave, saved, children }: Props & { 
   return (
     <div className="card rf">
       <h3 style={{ marginTop: 0 }}>
-        {iconOf(item.template)} {txt(item.title, lang)}
+        <Icon e={iconOf(item.template)} /> {txt(item.title, lang)}
       </h3>
       {children}
       <div className="task-foot">
-        <span style={{ flex: 1 }}>{done && `✅ ${t('p.saved')}`}</span>
+        <span style={{ flex: 1 }}>{done && <><Icon e="✅" /> {t('p.saved')}</>}</span>
         <button
           className="primary"
           disabled={!ready || busy}
@@ -92,7 +93,7 @@ export function ReflectionView(props: Props) {
           <div className="rf-col">
             {lights.map(([k, icon, label]) => (
               <button key={k} className={v.light === k ? 'primary' : ''} onClick={() => set({ light: k })} style={{ textAlign: 'left' }}>
-                {icon} {txt(label, lang)}
+                <Icon e={icon} /> {txt(label, lang)}
               </button>
             ))}
           </div>
@@ -114,7 +115,7 @@ export function ReflectionView(props: Props) {
                 className={v.score === i + 1 ? 'on' : ''}
                 onClick={() => set({ score: i + 1, light: lightOf(i + 1, n) })}
               >
-                <span className="rf-big">{EMOJI[Math.round((i * (EMOJI.length - 1)) / Math.max(1, n - 1))]}</span>
+                <span className="rf-big"><Icon e={EMOJI[Math.round((i * (EMOJI.length - 1)) / Math.max(1, n - 1))]} size="1.6em" /></span>
                 <span>{txt(label, lang)}</span>
               </button>
             ))}
@@ -139,7 +140,7 @@ export function ReflectionView(props: Props) {
                   style={{ marginLeft: `${i * 6}%` }}
                   onClick={() => set({ score: i + 1, light: lightOf(i + 1, n) })}
                 >
-                  <b>{i + 1}</b> {txt(label, lang)} {v.score === i + 1 && '🧗'}
+                  <b>{i + 1}</b> {txt(label, lang)} {v.score === i + 1 && <Icon e="🧗" />}
                 </button>
               ))
               .reverse()}
@@ -153,12 +154,12 @@ export function ReflectionView(props: Props) {
         <Frame {...props} ready={!!v.light} value={v}>
           <div className="rf-tree">
             <div className="rf-tree-pic" aria-hidden>
-              🌳{TREE.find((x) => x.light === v.light)?.icon ?? ''}
+              <Icon e="🌳" />{(() => { const ic = TREE.find((x) => x.light === v.light)?.icon; return ic ? <Icon e={ic} /> : null })()}
             </div>
             <div className="rf-col">
               {TREE.map((x) => (
                 <button key={x.light} className={v.light === x.light ? 'primary' : ''} onClick={() => set({ light: x.light })} style={{ textAlign: 'left' }}>
-                  {x.icon} {txt(x.label, lang)}
+                  <Icon e={x.icon} /> {txt(x.label, lang)}
                 </button>
               ))}
             </div>

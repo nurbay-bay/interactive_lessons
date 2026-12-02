@@ -8,6 +8,7 @@ import type { Interactive, Lang } from '../lesson/types'
 import { iconOf, txt } from './catalog'
 import { GameQuestion } from './GameQuestion'
 import { gameQuestions, speedPoints, type Check } from './gameModel'
+import { Icon } from '../ui/Icon'
 
 /** How the page talks to the server: real lesson, teacher preview, or nothing (ZIP / no connection). */
 export type GameApi = {
@@ -17,7 +18,7 @@ export type GameApi = {
 }
 
 function Countdown({ left }: { left: number }) {
-  return <span className={`timer-pill ${left <= 5 ? 'soon' : ''}`}>⏱ {Math.max(0, Math.ceil(left))}</span>
+  return <span className={`timer-pill ${left <= 5 ? 'soon' : ''}`}><Icon e="⏱" /> {Math.max(0, Math.ceil(left))}</span>
 }
 
 export function GameCard({ item, lang, api, saved, live }: { item: Interactive; lang: Lang; api?: GameApi; saved?: unknown; live?: boolean }) {
@@ -87,11 +88,11 @@ export function GameCard({ item, lang, api, saved, live }: { item: Interactive; 
     <div className="card game-card">
       <div className="task-head">
         <h3 style={{ margin: 0, flex: 1 }}>
-          {iconOf(item.template)} {txt(item.title, lang)}
+          <Icon e={iconOf(item.template)} /> {txt(item.title, lang)}
         </h3>
         {phase === 'play' && q && !(result && (!cross || result.ok)) && <Countdown left={q.seconds - elapsed} />}
-        {phase === 'play' && <span className="pill">⭐ {score}</span>}
-        {phase !== 'play' && best > 0 && <span className="pill">🏆 {best}</span>}
+        {phase === 'play' && <span className="pill"><Icon e="⭐" /> {score}</span>}
+        {phase !== 'play' && best > 0 && <span className="pill"><Icon e="🏆" /> {best}</span>}
       </div>
       {!api && <p className="muted">{t('gm.noServer')}</p>}
       {api && phase === 'ready' && (
@@ -100,7 +101,7 @@ export function GameCard({ item, lang, api, saved, live }: { item: Interactive; 
             {t('gm.soloRules', { n: qs.length })} {live && t('gm.withClass')}
           </p>
           <button className="primary" onClick={begin}>
-            ▶ {t('ia.play')}
+            <Icon e="▶" /> {t('ia.play')}
           </button>
         </>
       )}
@@ -113,11 +114,11 @@ export function GameCard({ item, lang, api, saved, live }: { item: Interactive; 
           {result && (
             <div className="task-foot">
               <span className={`gm-verdict ${result.ok ? 'ok' : 'bad'}`}>
-                {result.ok ? `✅ ${t('gm.right')}` : result.frac > 0 ? `🟡 ${t('gm.partly')}` : `❌ ${t('gm.wrong')}`} {result.pts > 0 && `+${result.pts}`}
+                {result.ok ? <><Icon e="✅" /> {t('gm.right')}</> : result.frac > 0 ? <><Icon e="🟡" /> {t('gm.partly')}</> : <><Icon e="❌" /> {t('gm.wrong')}</>} {result.pts > 0 && `+${result.pts}`}
               </span>
               <span style={{ flex: 1 }} />
               <button className="primary" onClick={next}>
-                {i + 1 >= qs.length ? t('gm.finish') : t('p.next')} ▶
+                {i + 1 >= qs.length ? t('gm.finish') : t('p.next')} <Icon e="▶" />
               </button>
             </div>
           )}
@@ -127,9 +128,9 @@ export function GameCard({ item, lang, api, saved, live }: { item: Interactive; 
         <div className="gm-end">
           <Bilgek size={72} />
           <div>
-            <div className="gm-score">⭐ {score}</div>
+            <div className="gm-score"><Icon e="⭐" /> {score}</div>
             <div>{t('gm.rightOf', { n: right, m: qs.length })}</div>
-            {goal > 0 && right >= goal && <div>🏅 {t('ia.goalReached')}</div>}
+            {goal > 0 && right >= goal && <div><Icon e="🏅" /> {t('ia.goalReached')}</div>}
             <button onClick={begin}>↺ {t('ia.again')}</button>
           </div>
         </div>
@@ -167,38 +168,38 @@ export function GameOverlay(props: { item: Interactive; game: GameState; me?: Co
     <div className="attention gm-overlay">
       <div className="gm-top">
         <b>
-          {iconOf(item.template)} {txt(item.title, lang)}
+          <Icon e={iconOf(item.template)} /> {txt(item.title, lang)}
         </b>
         <span className="muted">{game.phase !== 'end' && t('gm.question', { n: game.q + 1, m: game.count })}</span>
         <span style={{ flex: 1 }} />
         {game.phase === 'question' && <Countdown left={left} />}
-        <span className="pill">⭐ {me?.score ?? 0}</span>
+        <span className="pill"><Icon e="⭐" /> {me?.score ?? 0}</span>
       </div>
       {game.phase === 'question' && (!answered || cross) && left > 0 && (
         <GameQuestion key={game.q} q={q} lang={lang} onAnswer={send} progress={Math.min(1, elapsed / game.seconds)} result={cross && words ? { words_ok: words } : null} />
       )}
-      {game.phase === 'question' && answered && !cross && <div className="gm-wait">⏳ {t('gm.taken')}</div>}
-      {game.phase === 'question' && !answered && left <= 0 && <div className="gm-wait">⌛ {t('gm.timeUp')}</div>}
+      {game.phase === 'question' && answered && !cross && <div className="gm-wait"><Icon e="⏳" /> {t('gm.taken')}</div>}
+      {game.phase === 'question' && !answered && left <= 0 && <div className="gm-wait"><Icon e="⌛" /> {t('gm.timeUp')}</div>}
       {game.phase === 'reveal' && (
         <div className="gm-wait">
           {me?.last ? (
             <>
               <div className={`gm-verdict big ${me.last.ok ? 'ok' : 'bad'}`}>
-                {me.last.ok ? `✅ ${t('gm.right')}` : me.last.frac > 0 ? `🟡 ${t('gm.partly')}` : `❌ ${t('gm.wrong')}`}
+                {me.last.ok ? <><Icon e="✅" /> {t('gm.right')}</> : me.last.frac > 0 ? <><Icon e="🟡" /> {t('gm.partly')}</> : <><Icon e="❌" /> {t('gm.wrong')}</>}
               </div>
               {me.last.pts > 0 && <div className="gm-score">+{me.last.pts}</div>}
             </>
           ) : (
             <div>{t('gm.noAnswer')}</div>
           )}
-          <p className="muted">👀 {t('gm.lookAtBoard')}</p>
+          <p className="muted"><Icon e="👀" /> {t('gm.lookAtBoard')}</p>
         </div>
       )}
       {game.phase === 'end' && (
         <div className="gm-wait">
           <Bilgek size={110} />
           <h2>{t('gm.over')}</h2>
-          <div className="gm-score">⭐ {me?.score ?? 0}</div>
+          <div className="gm-score"><Icon e="⭐" /> {me?.score ?? 0}</div>
         </div>
       )}
       {err && <p className="error">{err}</p>}

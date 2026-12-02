@@ -21,6 +21,7 @@ import { Achievements } from './student/Achievements'
 import { MobileMarks } from './teacher/MobileMarks'
 import { Reports } from './teacher/Reports'
 import { TeacherHome } from './teacher/TeacherHome'
+import { Icon } from './ui/Icon'
 
 type Theme = 'auto' | 'light' | 'dark' | 'projector'
 
@@ -59,7 +60,7 @@ function TopBar() {
         ))}
       </div>
       <button title={t('theme')} onClick={() => setTheme(cycle[(cycle.indexOf(theme) + 1) % cycle.length])}>
-        {icon}
+        <Icon e={icon} />
       </button>
     </header>
   )
@@ -78,10 +79,10 @@ function Home() {
       </div>
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
         <Link to="/login">
-          <button className="primary big-choice" style={{ width: '100%' }}>🎒 {t('iAmStudent')}</button>
+          <button className="primary big-choice" style={{ width: '100%' }}><Icon e="🎒" /> {t('iAmStudent')}</button>
         </Link>
         <Link to="/teacher">
-          <button className="big-choice" style={{ width: '100%' }}>🧑‍🏫 {t('iAmTeacher')}</button>
+          <button className="big-choice" style={{ width: '100%' }}><Icon e="🧑‍🏫" /> {t('iAmTeacher')}</button>
         </Link>
       </div>
     </div>
@@ -144,7 +145,7 @@ function StudentLogin() {
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
             {students.map((s) => (
               <button key={s.id} onClick={() => (s.has_pin ? setWho(s) : doLogin(s))}>
-                {s.full_name} {s.has_pin ? '🔒' : ''}
+                {s.full_name} {s.has_pin ? <Icon e="🔒" /> : ''}
               </button>
             ))}
           </div>
@@ -198,7 +199,7 @@ function StudentHome() {
         <div>
           <h2 style={{ margin: 0 }}>{t('hello', { name: s.full_name.split(' ')[1] ?? s.full_name })}</h2>
           <p style={{ margin: 0 }}>
-            {s.class_name} · ⭐ {s.xp} XP
+            {s.class_name} · <Icon e="⭐" /> {s.xp} XP
           </p>
           <p style={{ margin: '8px 0 0', color: 'var(--muted)' }}>{sessions?.length ? t('p.pickLesson') : t('bilgekHello')}</p>
         </div>
@@ -208,18 +209,18 @@ function StudentHome() {
         {sessions?.map((x) => (
           <Link key={x.id} to={`/play/${x.id}`}>
             <button className="primary big-choice" style={{ width: '100%', textAlign: 'left' }}>
-              ▶ {x.topic?.[lang]}
+              <Icon e="▶" /> {x.topic?.[lang]}
             </button>
           </Link>
         ))}
       </div>
       {todo && todo.catchup.length > 0 && (
         <section className="todo">
-          <h3>🔁 {t('hw.catchupTitle')}</h3>
+          <h3><Icon e="🔁" /> {t('hw.catchupTitle')}</h3>
           <p className="muted">{t('hw.catchupHint')}</p>
           {todo.catchup.map((c) => (
             <Link key={c.sid} to={`/play/${c.sid}`} className="todo-item">
-              <span>{c.done >= c.total ? '✅' : '🔁'}</span>
+              <span>{c.done >= c.total ? <Icon e="✅" /> : <Icon e="🔁" />}</span>
               <span style={{ flex: 1 }}>
                 <b>{c.topic?.[lang]}</b>
                 <span className="muted"> · {fmtDate(c.date, lang)}</span>
@@ -231,10 +232,10 @@ function StudentHome() {
       )}
       {todo && todo.homework.length > 0 && (
         <section className="todo">
-          <h3>🏠 {t('hw.listTitle')}</h3>
+          <h3><Icon e="🏠" /> {t('hw.listTitle')}</h3>
           {todo.homework.map((h) => (
             <Link key={h.sid} to={`/hw/${h.sid}`} className={`todo-item hw-${h.status}`}>
-              <span>{STATUS_ICON[h.status]}</span>
+              <span><Icon e={STATUS_ICON[h.status]} /></span>
               <span style={{ flex: 1 }}>
                 <b>{h.title?.[lang]}</b>
                 <span className="muted"> · {h.topic?.[lang]}</span>

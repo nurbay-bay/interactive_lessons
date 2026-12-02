@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Interactive, Lang } from '../lesson/types'
 import { iconOf, txt } from './catalog'
+import { Icon } from '../ui/Icon'
 
 const maxWords = (item: Interactive) => Math.min(5, Math.max(1, Number((item.params as { words?: number }).words) || 3))
 const norm = (w: string) => w.trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').slice(0, 30)
@@ -20,7 +21,7 @@ export function WordCloudInput({ item, lang, saved, onSave }: { item: Interactiv
   return (
     <div className="card">
       <h3 style={{ marginTop: 0 }}>
-        {iconOf(item.template)} {txt(item.title, lang)}
+        <Icon e={iconOf(item.template)} /> {txt(item.title, lang)}
       </h3>
       <p>{txt(item.params.prompt, lang) || t('gm.cloudPrompt')}</p>
       <div className="wc-inputs">
@@ -29,7 +30,7 @@ export function WordCloudInput({ item, lang, saved, onSave }: { item: Interactiv
         ))}
       </div>
       <div className="task-foot">
-        <span style={{ flex: 1 }}>{done && `✅ ${t('p.saved')}`}</span>
+        <span style={{ flex: 1 }}>{done && <><Icon e="✅" /> {t('p.saved')}</>}</span>
         <button className="primary" disabled={!filled.length} onClick={() => onSave({ words: filled }).then(() => setDone(true))}>
           {t('p.send')}
         </button>

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { api, type MobileData } from '../api'
 import type { Lang } from '../lesson/types'
+import { Icon } from '../ui/Icon'
 
 /** Teacher's phone (opened by the QR on the lesson board): tick checklist items for unplugged work. */
 export function MobileMarks() {
@@ -39,7 +40,7 @@ export function MobileMarks() {
   if (!data) {
     return (
       <div className="page">
-        <h2>📱 {t('mk.title')}</h2>
+        <h2><Icon e="📱" /> {t('mk.title')}</h2>
         <label>
           PIN <input inputMode="numeric" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value)} />
         </label>
@@ -78,7 +79,7 @@ export function MobileMarks() {
         ))}
         {error && <p className="error">{error}</p>}
         <div className="task-foot">
-          <button onClick={() => setTicks(task.items.map(() => true))}>✅ {t('b.all')}</button>
+          <button onClick={() => setTicks(task.items.map(() => true))}><Icon e="✅" /> {t('b.all')}</button>
           <span style={{ flex: 1 }} />
           <button onClick={() => setWho(null)}>{t('b.cancel')}</button>
           <button className="primary" disabled={busy} onClick={save}>
@@ -91,12 +92,12 @@ export function MobileMarks() {
   return (
     <div className="page mobile-marks">
       <h3 style={{ marginBottom: 4 }}>
-        📱 {data.session.class_name} · {data.session.topic?.[lang]}
+        <Icon e="📱" /> {data.session.class_name} · {data.session.topic?.[lang]}
       </h3>
       {data.stages.length === 0 && <div className="card">{t('mk.none')}</div>}
       <select value={taskId} onChange={(e) => setTaskId(e.target.value)} style={{ width: '100%', fontSize: '1.05em', padding: 8 }}>
         {data.stages.map((st) => (
-          <optgroup key={st.id} label={`${st.offline ? '✋ ' : ''}${st.title[lang]}`}>
+          <optgroup key={st.id} label={`${st.offline ? '• ' : ''}${st.title[lang]}`}>
             {st.tasks.map((id) => (
               <option key={id} value={id}>
                 {data.tasks[id].question?.[lang]?.slice(0, 60) ?? id}
@@ -118,7 +119,7 @@ export function MobileMarks() {
                 setWho(s.id)
               }}
             >
-              {arr ? '✅' : '⬜'} {s.name}
+              {arr ? <Icon e="✅" /> : <Icon e="⬜" />} {s.name}
               {arr && task && <b style={{ float: 'right' }}>{earned(arr)}/{task.points}</b>}
               {s.absent && <span className="muted"> · н</span>}
             </button>

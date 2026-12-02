@@ -7,6 +7,7 @@ import { convertPlan, type KtpLesson, type QuarterPlan } from '../lesson/plan'
 import { lessonPromptFromPlan, quarterPlanPrompt } from '../lesson/prompts'
 import type { Lang } from '../lesson/types'
 import { CopyButton } from './CopyButton'
+import { Icon, Rich } from '../ui/Icon'
 
 const LEVEL_ICON = { intro: '🌱', practice: '🛠️', consolidation: '🔁', assessment: '📝' }
 
@@ -44,7 +45,7 @@ export function CourseOverview() {
         <div className="muted" style={{ fontSize: '0.9em' }}>{t('c.importHint')}</div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <button className="primary" disabled={busy} onClick={() => run(api.courseImportLocal)}>
-            📂 {t('c.fromFolder')}
+            <Icon e="📂" /> {t('c.fromFolder')}
           </button>
           <span className="muted">{t('c.or')}</span>
           <label>
@@ -54,7 +55,7 @@ export function CourseOverview() {
             КТЖ (KZ): <input type="file" accept=".xls,.xlsx" onChange={(e) => setFiles({ ...files, kz: e.target.files?.[0] })} />
           </label>
           <button disabled={busy || !files.ru || !files.kz} onClick={() => run(() => api.courseImport(files.ru!, files.kz!))}>
-            ⬆️ {t('c.upload')}
+            <Icon e="⬆️" /> {t('c.upload')}
           </button>
         </div>
         {grades && grades.length > 0 && <div className="warn" style={{ fontSize: '0.85em' }}>{t('c.reimportWarn')}</div>}
@@ -74,7 +75,7 @@ export function CourseOverview() {
               </div>
               <div style={{ fontSize: '0.9em', marginTop: 4 }}>
                 {t('c.deviations')}: {g.deviations}
-                {g.decisions_open > 0 && <span className="warn"> · ❓ {g.decisions_open}</span>}
+                {g.decisions_open > 0 && <span className="warn"> · <Icon e="❓" /> {g.decisions_open}</span>}
               </div>
             </div>
           </Link>
@@ -135,13 +136,13 @@ export function CourseGradeView() {
       </div>
       <div className="seg" style={{ marginTop: 12 }}>
         <button className={tab === 'plan' ? 'on' : ''} onClick={() => setTab('plan')}>
-          🗺️ {t('c.plan')}
+          <Icon e="🗺️" /> {t('c.plan')}
         </button>
         <button className={tab === 'ktp' ? 'on' : ''} onClick={() => setTab('ktp')}>
-          📄 {t('c.ktp')} ({ktp.length})
+          <Icon e="📄" /> {t('c.ktp')} ({ktp.length})
         </button>
         <button className={tab === 'dev' ? 'on' : ''} onClick={() => setTab('dev')}>
-          ⚖️ {t('c.deviations')} ({devs.length})
+          <Icon e="⚖️" /> {t('c.deviations')} ({devs.length})
         </button>
       </div>
 
@@ -199,11 +200,11 @@ function DeviationList({ devs, grade, onChange }: { devs: Deviation[]; grade: nu
   const sorted = [...devs].sort((a, b) => (a.kind === 'decision' ? -1 : 0) - (b.kind === 'decision' ? -1 : 0))
   return (
     <div className="card" style={{ marginTop: 12, display: 'grid', gap: 6 }}>
-      <div className="muted" style={{ fontSize: '0.88em' }}>{t('c.devHint')}</div>
+      <div className="muted" style={{ fontSize: '0.88em' }}><Rich>{t('c.devHint')}</Rich></div>
       {sorted.length === 0 && <div className="muted">—</div>}
       {sorted.map((d) => (
         <div key={d.id} className={`dev ${d.kind} ${d.accepted ? '' : 'rejected'}`}>
-          <span>{KIND[d.kind]}</span>
+          <span><Icon e={KIND[d.kind]} /></span>
           <div style={{ flex: 1 }}>
             <div>
               {d.n !== null && <b>№{d.n} · </b>}
@@ -218,10 +219,10 @@ function DeviationList({ devs, grade, onChange }: { devs: Deviation[]; grade: nu
           {d.revertible && (
             <div className="seg">
               <button className={d.accepted ? 'on' : ''} onClick={() => api.decide(grade, d.id, true).then(onChange)}>
-                ✔ {d.field.startsWith('missing.') ? t('c.keep') : t('c.accept')}
+                <Icon e="✔" /> {d.field.startsWith('missing.') ? t('c.keep') : t('c.accept')}
               </button>
               <button className={!d.accepted ? 'on' : ''} onClick={() => api.decide(grade, d.id, false).then(onChange)}>
-                ✖{' '}
+                <Icon e="✖" />{' '}
                 {d.field.startsWith('missing.') ? t('c.removeLesson') : d.field === 'objectives.code' ? t('c.useKz') : t('c.reject')}
               </button>
             </div>
@@ -257,10 +258,10 @@ function PlanTab(props: {
         <div className="muted" style={{ fontSize: '0.9em' }}>{t('c.planHow')}</div>
         <input placeholder={t('c.notesPh')} value={notes} onChange={(e) => setNotes(e.target.value)} />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <CopyButton text={() => quarterPlanPrompt({ grade, quarter, variant: 'normal', ktp, prev, notes })} label={`📋 ${t('c.promptNormal')}`} />
-          <CopyButton text={() => quarterPlanPrompt({ grade, quarter, variant: 'light', ktp, prev, notes })} label={`📋 ${t('c.promptLight')}`} />
+          <CopyButton text={() => quarterPlanPrompt({ grade, quarter, variant: 'normal', ktp, prev, notes })} label={<><Icon e="📋" /> {t('c.promptNormal')}</>} />
+          <CopyButton text={() => quarterPlanPrompt({ grade, quarter, variant: 'light', ktp, prev, notes })} label={<><Icon e="📋" /> {t('c.promptLight')}</>} />
           <button className="primary" onClick={() => setPasting(!pasting)}>
-            ➕ {t('c.pastePlan')}
+            <Icon e="➕" /> {t('c.pastePlan')}
           </button>
         </div>
         {plans.length > 0 && (
@@ -268,11 +269,11 @@ function PlanTab(props: {
             {plans.map((p, i) => (
               <span key={p.id} className="seg">
                 <button className={plan?.id === p.id ? 'on' : ''} onClick={() => setShown(p.id)}>
-                  {p.approved ? '⭐ ' : ''}
+                  {p.approved ? <><Icon e="⭐" />{' '}</> : ''}
                   {t('c.variant')} {i + 1}: {p.variant === 'light' ? t('c.light') : t('c.normal')}
                 </button>
                 {!p.approved && <button onClick={() => api.approvePlan(p.id).then(onChange)}>{t('c.makeActive')}</button>}
-                <button onClick={() => confirm(t('c.confirmDelete')) && api.deletePlan(p.id).then(onChange)}>🗑</button>
+                <button onClick={() => confirm(t('c.confirmDelete')) && api.deletePlan(p.id).then(onChange)}><Icon e="🗑" /></button>
               </span>
             ))}
           </div>
@@ -293,10 +294,10 @@ function PlanTab(props: {
       {!plan && !pasting && <div className="card muted">{t('c.noPlan')}</div>}
       {plan && (
         <div className="card">
-          {plan.data.idea && <p style={{ marginTop: 0 }}>💡 {plan.data.idea[lang]}</p>}
+          {plan.data.idea && <p style={{ marginTop: 0 }}><Icon e="💡" /> {plan.data.idea[lang]}</p>}
           {plan.data.ktp_changes.length > 0 && (
             <details>
-              <summary>⚖️ {t('c.aiChanges')} ({plan.data.ktp_changes.length})</summary>
+              <summary><Icon e="⚖️" /> {t('c.aiChanges')} ({plan.data.ktp_changes.length})</summary>
               <ul>
                 {plan.data.ktp_changes.map((c, i) => (
                   <li key={i}>{c[lang]}</li>
@@ -319,7 +320,7 @@ function PlanTab(props: {
                     <td style={{ fontSize: '0.85em', whiteSpace: 'nowrap' }}>
                       {l.objectives.map((o) => (
                         <div key={o.code} title={o.level}>
-                          {LEVEL_ICON[o.level]} {o.code}
+                          <Icon e={LEVEL_ICON[o.level]} /> {o.code}
                         </div>
                       ))}
                     </td>
@@ -327,17 +328,17 @@ function PlanTab(props: {
                     <td style={{ whiteSpace: 'nowrap' }}>
                       {done ? (
                         <Link to={`/teacher/lessons/${done.id}`}>
-                          <button>✅ {t('c.lessonReady')}</button>
+                          <button><Icon e="✅" /> {t('c.lessonReady')}</button>
                         </Link>
                       ) : (
                         <span style={{ display: 'inline-flex', gap: 4 }}>
                           <CopyButton
                             className="tiny"
                             text={() => lessonPromptFromPlan({ plan: plan.data, lesson: l, ktp, number: i + 1 })}
-                            label={`📋 ${t('c.lessonPrompt')}`}
+                            label={<><Icon e="📋" /> {t('c.lessonPrompt')}</>}
                           />
                           <button className="tiny" onClick={() => nav(`/teacher/import?plan=${plan.id}&row=${l.ktp_n}`)}>
-                            ➕
+                            <Icon e="➕" />
                           </button>
                         </span>
                       )}
@@ -347,7 +348,7 @@ function PlanTab(props: {
               })}
             </tbody>
           </table>
-          <div className="muted" style={{ fontSize: '0.85em', marginTop: 6 }}>{t('c.levelsLegend')}</div>
+          <div className="muted" style={{ fontSize: '0.85em', marginTop: 6 }}><Rich>{t('c.levelsLegend')}</Rich></div>
         </div>
       )}
     </div>
@@ -372,20 +373,20 @@ function PlanPaste({ ktp, onSave }: { ktp: KtpLesson[]; onSave: (src: string, da
       />
       {res && (
         <div className={`card status ${errors.length ? 'bad' : 'good'}`}>
-          {errors.length ? t('t.hasErrors', { e: errors.length, w: res.issues.length - errors.length }) : t('t.ready', { w: res.issues.length })}
+          <Rich>{errors.length ? t('t.hasErrors', { e: errors.length, w: res.issues.length - errors.length }) : t('t.ready', { w: res.issues.length })}</Rich>
           {res.issues.map((i, k) => (
             <div key={k} className={i.level === 'error' ? 'error' : 'warn'} style={{ fontSize: '0.88em' }}>
-              {i.level === 'error' ? '⛔' : '⚠️'} <b>{i.block}</b>
+              {i.level === 'error' ? <Icon e="⛔" /> : <Icon e="⚠️" />} <b>{i.block}</b>
               {i.line ? ` · стр. ${i.line}` : ''} — {i.message}
             </div>
           ))}
         </div>
       )}
       <div style={{ display: 'flex', gap: 8 }}>
-        {res && res.issues.length > 0 && <CopyButton text={() => fixPrompt(src, res.issues)} label={`🤖 ${t('t.copyFixPrompt')}`} />}
+        {res && res.issues.length > 0 && <CopyButton text={() => fixPrompt(src, res.issues)} label={<><Icon e="🤖" /> {t('t.copyFixPrompt')}</>} />}
         <span style={{ flex: 1 }} />
         <button className="primary" disabled={!res?.plan} onClick={() => onSave(src, res!.plan!)}>
-          💾 {t('t.save')}
+          <Icon e="💾" /> {t('t.save')}
         </button>
       </div>
     </div>

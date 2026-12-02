@@ -9,6 +9,7 @@ import type { Lang } from '../lesson/types'
 import { Markdown } from '../student/Markdown'
 import { iconOf } from '../interactives/catalog'
 import { TimerText } from '../student/ClassControl'
+import { Icon } from '../ui/Icon'
 
 export function LessonControl({ sid, board, lang, onChange }: { sid: number; board: Board; lang: Lang; onChange: () => void }) {
   const { t } = useTranslation()
@@ -34,21 +35,21 @@ export function LessonControl({ sid, board, lang, onChange }: { sid: number; boa
       <div className="lc-row">
         <div className="seg" title={t('cl.modeHint')}>
           <button className={!led ? 'on' : ''} onClick={() => send({ mode: 'self' })}>
-            🚶 {t('cl.modeSelf')}
+            <Icon e="🚶" /> {t('cl.modeSelf')}
           </button>
           <button className={led ? 'on' : ''} onClick={() => send({ mode: 'teacher_led' })}>
-            🧑‍🏫 {t('cl.modeLed')}
+            <Icon e="🧑‍🏫" /> {t('cl.modeLed')}
           </button>
         </div>
         <button disabled={c.stage === 0} onClick={() => send({ move: -1 })} title={t('cl.prev')} aria-label={t('cl.prev')}>
-          ◀
+          <Icon e="◀" />
         </button>
         <b className="lc-stage">
-          {t('cl.stageOf', { n: c.stage + 1, m: stages.length })}: {cur?.offline ? '✋ ' : ''}
+          {t('cl.stageOf', { n: c.stage + 1, m: stages.length })}: {cur?.offline ? <><Icon e="✋" />{' '}</> : ''}
           {cur?.title[lang]}
         </b>
         <button disabled={c.stage >= stages.length - 1} onClick={() => send({ move: 1 })} title={t('cl.next')} aria-label={t('cl.next')}>
-          ▶
+          <Icon e="▶" />
         </button>
         <span className={over ? 'error' : 'muted'}>
           {t('cl.going', { m: Math.max(0, Math.floor(elapsed)) })} / {t('cl.plan', { m: cur?.minutes ?? 0 })}
@@ -56,21 +57,21 @@ export function LessonControl({ sid, board, lang, onChange }: { sid: number; boa
       </div>
       <div className="lc-row">
         <span className="lc-timer" role="timer">
-          ⏱ {c.timer ? <TimerText timer={c.timer} offset={offset} /> : '—'}
+          <Icon e="⏱" /> {c.timer ? <TimerText timer={c.timer} offset={offset} /> : '—'}
         </span>
-        {!c.timer && <button onClick={() => send({ timer: 'start' })}>▶ {t('cl.timerStart', { m: cur?.minutes || 5 })}</button>}
-        {c.timer?.ends_at && <button onClick={() => send({ timer: 'pause' })}>⏸ {t('cl.pause')}</button>}
-        {c.timer && !c.timer.ends_at && <button onClick={() => send({ timer: 'resume' })}>▶ {t('cl.resume')}</button>}
+        {!c.timer && <button onClick={() => send({ timer: 'start' })}><Icon e="▶" /> {t('cl.timerStart', { m: cur?.minutes || 5 })}</button>}
+        {c.timer?.ends_at && <button onClick={() => send({ timer: 'pause' })}><Icon e="⏸" /> {t('cl.pause')}</button>}
+        {c.timer && !c.timer.ends_at && <button onClick={() => send({ timer: 'resume' })}><Icon e="▶" /> {t('cl.resume')}</button>}
         {c.timer && <button onClick={() => send({ timer: 'add', seconds: 60 })}>+1 {t('cl.min')}</button>}
-        {c.timer && <button onClick={() => send({ timer: 'stop' })} title={t('cl.stop')} aria-label={t('cl.stop')}>⏹</button>}
+        {c.timer && <button onClick={() => send({ timer: 'stop' })} title={t('cl.stop')} aria-label={t('cl.stop')}><Icon e="⏹" /></button>}
         <span className="lc-sep" />
         <button className={c.locked ? 'primary' : ''} onClick={() => send({ locked: !c.locked })} title={t('cl.attentionHint')}>
-          👀 {c.locked ? t('cl.attentionOff') : t('cl.attentionOn')}
+          <Icon e="👀" /> {c.locked ? t('cl.attentionOff') : t('cl.attentionOn')}
         </button>
-        <button onClick={() => send({ pick: true })}>🎲 {t('cl.pick')}</button>
+        <button onClick={() => send({ pick: true })}><Icon e="🎲" /> {t('cl.pick')}</button>
         {c.pick && (
           <span className="pill">
-            🎯 <b>{c.pick.name}</b>{' '}
+            <Icon e="🎯" /> <b>{c.pick.name}</b>{' '}
             <button className="tiny" onClick={() => send({ pick: false })} aria-label={t('b.cancel')}>
               ✕
             </button>
@@ -95,7 +96,7 @@ export function LessonControl({ sid, board, lang, onChange }: { sid: number; boa
               </button>
             ) : (
               <button key={h.id} onClick={() => send({ run: h.id })} title={t('ia.runHint')}>
-                ▶ {iconOf(h.template)} {h.title[lang]}
+                <Icon e="▶" /> <Icon e={iconOf(h.template)} /> {h.title[lang]}
               </button>
             ),
           )}
@@ -111,24 +112,24 @@ export function LessonControl({ sid, board, lang, onChange }: { sid: number; boa
           {c.game ? (
             <>
               <b>
-                🏁 {stages.flatMap((s) => s.games).find((g) => g.id === c.game?.id)?.title[lang]} ·{' '}
+                <Icon e="🏁" /> {stages.flatMap((s) => s.games).find((g) => g.id === c.game?.id)?.title[lang]} ·{' '}
                 {c.game.phase === 'end' ? t('gm.results') : t('gm.question', { n: c.game.q + 1, m: c.game.count })}
               </b>
-              {c.game.phase === 'question' && <button onClick={() => send({ game_step: 'reveal', q: c.game!.q })}>👁 {t('gm.reveal')}</button>}
+              {c.game.phase === 'question' && <button onClick={() => send({ game_step: 'reveal', q: c.game!.q })}><Icon e="👁" /> {t('gm.reveal')}</button>}
               {c.game.phase === 'reveal' && (
                 <button className="primary" onClick={() => send({ game_step: 'next', q: c.game!.q })}>
-                  {c.game.q + 1 >= c.game.count ? `🏁 ${t('gm.results')}` : `${t('gm.nextQ')} ▶`}
+                  {c.game.q + 1 >= c.game.count ? <><Icon e="🏁" /> {t('gm.results')}</> : <>{t('gm.nextQ')} <Icon e="▶" /></>}
                 </button>
               )}
               {c.game.phase === 'end' && (
-                <button onClick={() => send({ leaderboard: !c.game!.board })}>🏆 {c.game.board ? t('gm.hideTop') : t('gm.showTop')}</button>
+                <button onClick={() => send({ leaderboard: !c.game!.board })}><Icon e="🏆" /> {c.game.board ? t('gm.hideTop') : t('gm.showTop')}</button>
               )}
               <button onClick={() => send({ game: '' })}>■ {t('ia.stop')}</button>
             </>
           ) : (
             cur?.games.map((g) => (
               <button key={g.id} onClick={() => send({ game: g.id })} title={t('gm.playAllHint')}>
-                ▶ {iconOf(g.template)} {g.title[lang]}
+                <Icon e="▶" /> <Icon e={iconOf(g.template)} /> {g.title[lang]}
               </button>
             ))
           )}

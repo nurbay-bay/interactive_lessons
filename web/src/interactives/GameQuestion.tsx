@@ -6,6 +6,7 @@ import type { GameReveal } from '../lesson/control'
 import type { L10n, Lang } from '../lesson/types'
 import { Markdown } from '../student/Markdown'
 import { TILES, wordCells, type CrossGrid, type GQ } from './gameModel'
+import { Icon, hasIcon } from '../ui/Icon'
 
 type Props = {
   q: GQ
@@ -37,7 +38,7 @@ export function GameQuestion(props: Props) {
       ) : (
         <Crossword {...props} />
       )}
-      {props.result?.explain && <div className="explain">💡 {tx(props.result.explain)}</div>}
+      {props.result?.explain && <div className="explain"><Icon e="💡" /> {tx(props.result.explain)}</div>}
     </div>
   )
 }
@@ -118,7 +119,7 @@ function Order({ q, lang, onAnswer, disabled, result }: Props) {
       )}
       {Array.isArray(result?.correct) && (
         <div className="gq-solution">
-          {result!.ok ? '✅' : '❌'} {(result!.correct as L10n[]).map((x) => x[lang]).join(' → ')}
+          {result!.ok ? <Icon e="✅" /> : <Icon e="❌" />} {(result!.correct as L10n[]).map((x) => x[lang]).join(' → ')}
         </div>
       )}
     </>
@@ -170,7 +171,7 @@ function Match({ q, lang, onAnswer, disabled, result }: Props) {
       )}
       {Array.isArray(result?.correct) && (
         <div className="gq-solution">
-          {result!.ok ? '✅' : '❌'} {(result!.correct as { left: L10n; right: L10n }[]).map((p) => `${p.left[lang]} — ${p.right[lang]}`).join('; ')}
+          {result!.ok ? <Icon e="✅" /> : <Icon e="❌" />} {(result!.correct as { left: L10n; right: L10n }[]).map((p) => `${p.left[lang]} — ${p.right[lang]}`).join('; ')}
         </div>
       )}
     </>
@@ -181,8 +182,8 @@ export function Picture({ q, progress = 1, lang }: { q: GQ; progress?: number; l
   const blur = Math.round(Math.max(0, 1 - progress) * 16)
   return (
     <div className="gq-pic">
-      <div style={{ filter: blur ? `blur(${blur}px)` : undefined }}>{q.image ? <img src={q.image} alt="" /> : <span className="gq-emoji">{q.emoji}</span>}</div>
-      {q.hint && progress >= 0.5 && <div className="muted">💡 {q.hint[lang]}</div>}
+      <div style={{ filter: blur ? `blur(${blur}px)` : undefined }}>{q.image ? <img src={q.image} alt="" /> : <span className="gq-emoji">{q.emoji && hasIcon(q.emoji) ? <Icon e={q.emoji} size="1em" /> : q.emoji}</span>}</div>
+      {q.hint && progress >= 0.5 && <div className="muted"><Icon e="💡" /> {q.hint[lang]}</div>}
     </div>
   )
 }
@@ -210,7 +211,7 @@ function Guess({ q, lang, onAnswer, disabled, result, progress }: Props) {
       </form>
       {typeof result?.correct === 'string' && (
         <div className="gq-solution">
-          {result.ok ? '✅' : '❌'} {result.correct}
+          {result.ok ? <Icon e="✅" /> : <Icon e="❌" />} {result.correct}
         </div>
       )}
     </>
@@ -285,7 +286,7 @@ function Crossword({ q, lang, onAnswer, disabled, result }: Props) {
                 {w.n}
                 {w.dir === 'across' ? '→' : '↓'}
               </b>{' '}
-              {w.clue} {ok[i] && '✅'}
+              {w.clue} {ok[i] && <Icon e="✅" />}
             </li>
           ))}
       </ol>
@@ -294,7 +295,7 @@ function Crossword({ q, lang, onAnswer, disabled, result }: Props) {
           {t('gm.check')}
         </button>
       )}
-      {all && <p className="ok-note">✅ {t('gm.crossDone')}</p>}
+      {all && <p className="ok-note"><Icon e="✅" /> {t('gm.crossDone')}</p>}
     </div>
   )
 }

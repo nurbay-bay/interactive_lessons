@@ -11,6 +11,7 @@ import { deobfuscate, type KeyBox } from '../lesson/offline'
 import type { L10n } from '../lesson/types'
 import { Player } from './Player'
 import { readStudent } from './session'
+import { Icon } from '../ui/Icon'
 
 export type LessonPack = {
   bilimall: 'pack'
@@ -60,7 +61,7 @@ export function PackLogin() {
         <div>
           <h2 style={{ margin: 0 }}>{pack.topic[i18n.language === 'kz' ? 'kz' : 'ru']}</h2>
           <p style={{ margin: 0 }} className="muted">
-            {pack.class_name} · 🎒 {t('pk.subtitle')}
+            {pack.class_name} · <Icon e="🎒" /> {t('pk.subtitle')}
           </p>
         </div>
       </div>

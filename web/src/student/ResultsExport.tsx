@@ -7,6 +7,7 @@ import qrcode from 'qrcode-generator'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { qrPayload, type ResultFile } from './resultFile'
+import { Icon } from '../ui/Icon'
 
 const MAX_QR_MODULES = 117 // version 25: bigger codes are hard to read from a screen with a phone
 
@@ -43,11 +44,11 @@ export function ResultsExport(props: { make: () => ResultFile; fileName: string;
 
   return (
     <div className="card results-export">
-      <h3 style={{ marginTop: 0 }}>📤 {t('rx.title')}</h3>
+      <h3 style={{ marginTop: 0 }}><Icon e="📤" /> {t('rx.title')}</h3>
       <p className="muted">{t('rx.hint', { n: count })}</p>
       <div className="task-foot">
         <button className="primary" disabled={!count} onClick={save}>
-          💾 {t('rx.saveFile')}
+          <Icon e="💾" /> {t('rx.saveFile')}
         </button>
         <button disabled={!count} onClick={() => (qr ? setQr(null) : showQr())}>
           ▦ {qr ? t('rx.hideQr') : t('rx.showQr')}

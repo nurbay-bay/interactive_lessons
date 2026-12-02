@@ -10,6 +10,7 @@ import { openProjector } from './controlApi'
 import { ResultsUpload } from './ResultsReceive'
 import { HomeworkTab } from './HomeworkTab'
 import qrcode from 'qrcode-generator'
+import { Icon, Rich, plain } from '../ui/Icon'
 
 const POLL_MS = 3000
 const LIGHT = { green: '🟢', yellow: '🟡', red: '🔴' } as Record<string, string>
@@ -54,14 +55,14 @@ export function SessionBoard() {
           {board.session.class_name} · {board.session.topic[lang]}
         </h2>
         <button onClick={() => openProjector(sid)} title={t('cl.projectorHint')}>
-          📽️ {t('cl.projector')}
+          <Icon e="📽️" /> {t('cl.projector')}
         </button>
         <button onClick={() => nav(`/teacher/session/${sid}/print`)} title={t('pr.hintBoard')}>
-          🖨️ {t('pr.title')}
+          <Icon e="🖨️" /> {t('pr.title')}
         </button>
         <PhoneMarks sid={sid} pin={board.session.pin} />
         <span className="pill" title={t('b.pinHint')}>
-          🔑 PIN: <b>{board.session.pin}</b>
+          <Icon e="🔑" /> PIN: <b>{board.session.pin}</b>
         </span>
         <div className="seg">
           <button className={tab === 'live' ? 'on' : ''} onClick={() => setTab('live')}>
@@ -72,13 +73,13 @@ export function SessionBoard() {
           </button>
           {board.homework.exists && (
             <button className={tab === 'hw' ? 'on' : ''} onClick={() => setTab('hw')}>
-              🏠 {t('hw.tab')}
+              <Icon e="🏠" /> {t('hw.tab')}
               {board.homework.given ? ' ✓' : ''}
             </button>
           )}
         </div>
         {!board.session.closed ? (
-          <button onClick={() => window.confirm(t('hw.finishAsk')) && api.closeSession(sid).then(load)}>⏹ {t('t.finish')}</button>
+          <button onClick={() => window.confirm(t('hw.finishAsk')) && api.closeSession(sid).then(load)}><Icon e="⏹" /> {t('t.finish')}</button>
         ) : (
           <span className="pill">{t('b.closed')}</span>
         )}
@@ -103,14 +104,14 @@ export function SessionBoard() {
                   <th>{t('b.stage')}</th>
                   {graded.map((task) => (
                     <th key={task.id} title={task.question[lang]}>
-                      {task.manual ? '✋' : ''}
+                      {task.manual ? <Icon e="✋" /> : ''}
                       {task.id}
                       <div className="muted">{task.points}</div>
                     </th>
                   ))}
                   <th>{t('b.points')}</th>
                   <th>{t('b.journal')}</th>
-                  <th>🚦</th>
+                  <th><Icon e="🚦" /></th>
                 </tr>
               </thead>
               <tbody>
@@ -119,7 +120,7 @@ export function SessionBoard() {
                     <td>
                       <span className={`dot ${s.online ? 'on' : s.joined ? 'idle' : ''}`} /> {s.name}{' '}
                       <button className="tiny" title={t('b.toggleAbsent')} onClick={() => api.setAbsent(sid, [s.id], !s.absent).then(load)}>
-                        {s.absent ? '↩' : 'н'}
+                        {s.absent ? <Icon e="↩" /> : 'н'}
                       </button>
                     </td>
                     <td>{s.stage === null ? '—' : `${s.stage + 1}/${board.stages.length}`}</td>
@@ -130,24 +131,24 @@ export function SessionBoard() {
                     ))}
                     <td>
                       {s.absent ? '' : `${s.result.points}/${s.result.max}`}
-                      {s.result.preliminary && !s.absent ? <span title={t('p.preliminary')}> ⏳</span> : ''}
+                      {s.result.preliminary && !s.absent ? <span title={t('p.preliminary')}> <Icon e="⏳" /></span> : ''}
                       {s.catchup && (
                         <span className="catchup-pill" title={t('hw.catchupCell')}>
-                          🔁 {s.catchup.points}/{s.catchup.max}
-                          {s.catchup.preliminary && ' ⏳'}
+                          <Icon e="🔁" /> {s.catchup.points}/{s.catchup.max}
+                          {s.catchup.preliminary && <>{' '}<Icon e="⏳" /></>}
                         </span>
                       )}
                     </td>
                     <td>
                       <MarkCell student={s} onSet={(m) => api.setMark(sid, s.id, m).then(load)} />
                     </td>
-                    <td title={s.reflection?.text ?? ''}>{s.reflection?.light ? LIGHT[s.reflection.light] : ''}</td>
+                    <td title={s.reflection?.text ?? ''}>{s.reflection?.light ? <Icon e={LIGHT[s.reflection.light]} /> : null}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="muted" style={{ fontSize: '0.85em' }}>{t('b.legend')}</p>
+          <p className="muted" style={{ fontSize: '0.85em' }}><Rich>{t('b.legend')}</Rich></p>
           <OfflineTools sid={sid} onImported={load} />
         </>
       )}
@@ -196,11 +197,11 @@ function OfflineTools({ sid, onImported }: { sid: number; onImported: () => void
   }
   return (
     <div className="card">
-      <h3 style={{ marginTop: 0 }}>📴 {t('b.offlineTitle')}</h3>
+      <h3 style={{ marginTop: 0 }}><Icon e="📴" /> {t('b.offlineTitle')}</h3>
       <p className="muted">{t('b.zipHint')}</p>
       <div className="task-foot" style={{ justifyContent: 'flex-start' }}>
         <button onClick={zip} disabled={busy}>
-          ⬇ {busy ? t('b.zipBusy') : t('b.zip')}
+          <Icon e="⬇" /> {busy ? t('b.zipBusy') : t('b.zip')}
         </button>
         <ResultsUpload onDone={onImported} />
       </div>
@@ -222,7 +223,7 @@ function Cell({ student, task, onReview }: { student: BoardStudent; task: BoardT
       )
     return (
       <button className={`tiny ${a ? 'cell-pending' : ''}`} onClick={onReview}>
-        {a ? '✋' : '＋'}
+        {a ? <Icon e="✋" /> : <Icon e="＋" />}
       </button>
     )
   }
@@ -231,7 +232,7 @@ function Cell({ student, task, onReview }: { student: BoardStudent; task: BoardT
   return (
     <span className={`cell ${pct >= 0.8 ? 'hi' : pct >= 0.5 ? 'mid' : 'lo'}`} title={a.offline ? t('b.offline') : undefined}>
       {a.points}
-      {a.offline && '📴'}
+      {a.offline && <Icon e="📴" />}
     </span>
   )
 }
@@ -253,13 +254,13 @@ function MarkCell({ student, onSet }: { student: BoardStudent; onSet: (m: number
     <select
       value={student.manual ? String(student.journal) : ''}
       onChange={(e) => onSet(e.target.value === '' ? null : Number(e.target.value))}
-      title={t('b.markHint')}
+      title={plain(t('b.markHint'))}
       className={student.manual ? 'manual' : ''}
     >
       <option value="">{student.absent ? 'н' : `${student.result.mark} (${t('b.auto')})`}</option>
       {Array.from({ length: 11 }, (_, m) => (
         <option key={m} value={m}>
-          {m} ✎
+          {m} <Icon e="✎" />
         </option>
       ))}
     </select>
@@ -301,7 +302,7 @@ function ReviewDialog(props: { student: BoardStudent; task: BoardTask; lang: Lan
           </label>
         ))}
         <div className="task-foot">
-          <button onClick={() => setTicks(task.items.map(() => true))}>✅ {t('b.all')}</button>
+          <button onClick={() => setTicks(task.items.map(() => true))}><Icon e="✅" /> {t('b.all')}</button>
           <span style={{ flex: 1 }} />
           <button onClick={onClose}>{t('b.cancel')}</button>
           <button className="primary" onClick={() => onSave(ticks)}>
@@ -338,9 +339,9 @@ function ReportView({ sid, lang }: { sid: number; lang: Lang }) {
         </div>
         <span style={{ flex: 1 }} />
         <a href={`/api/sessions/${sid}/report.csv`}>
-          <button>⬇️ Excel (CSV)</button>
+          <button><Icon e="⬇️" /> Excel (CSV)</button>
         </a>
-        <CopyButton text={aiText} label={`🤖 ${t('b.copyForAI')}`} />
+        <CopyButton text={aiText} label={<><Icon e="🤖" /> {t('b.copyForAI')}</>} />
       </div>
 
       <div className="card">
@@ -394,7 +395,7 @@ function ReportView({ sid, lang }: { sid: number; lang: Lang }) {
           <p>
             {Object.entries(r.reflection.lights).map(([k, v]) => (
               <span key={k} style={{ marginRight: 12 }}>
-                {LIGHT[k]} {v}
+                <Icon e={LIGHT[k]} /> {v}
               </span>
             ))}
           </p>
@@ -415,8 +416,8 @@ function ReportView({ sid, lang }: { sid: number; lang: Lang }) {
                 <td>{j.name}</td>
                 <td>
                   <b>{j.mark}</b>
-                  {j.manual ? ' ✎' : ''}
-                  {j.preliminary && j.mark !== 'н' ? ' ⏳' : ''}
+                  {j.manual ? <>{' '}<Icon e="✎" /></> : ''}
+                  {j.preliminary && j.mark !== 'н' ? <>{' '}<Icon e="⏳" /></> : ''}
                 </td>
                 <td className="muted">{j.mark === 'н' ? '' : `${j.points}/${j.max}`}</td>
               </tr>
@@ -442,11 +443,11 @@ function PhoneMarks({ sid, pin }: { sid: number; pin: string }) {
   }
   return (
     <>
-      <button onClick={show}>📱 {t('mk.open')}</button>
+      <button onClick={show}><Icon e="📱" /> {t('mk.open')}</button>
       {qr && (
         <div className="modal-bg" onClick={() => setQr(null)}>
           <div className="card modal" onClick={(e) => e.stopPropagation()} style={{ textAlign: 'center' }}>
-            <h3 style={{ marginTop: 0 }}>📱 {t('mk.title')}</h3>
+            <h3 style={{ marginTop: 0 }}><Icon e="📱" /> {t('mk.title')}</h3>
             <div style={{ width: 280, maxWidth: '100%', margin: '0 auto' }} dangerouslySetInnerHTML={{ __html: qr.svg }} />
             <p className="muted">{t('mk.hint')}</p>
             <code style={{ wordBreak: 'break-all' }}>{qr.url}</code>

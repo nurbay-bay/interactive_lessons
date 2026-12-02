@@ -8,6 +8,7 @@ import { fmtDate, shrinkImage, STATUS_ICON } from './homework'
 import { Markdown } from './Markdown'
 import { readStudent } from './session'
 import { TaskView, type StudentTask } from './TaskView'
+import { Icon } from '../ui/Icon'
 
 type StudentLesson = Omit<Lesson, 'tasks'> & { tasks: Record<string, StudentTask> }
 
@@ -103,9 +104,9 @@ export function HomeworkPage() {
         <button>← {t('back')}</button>
       </Link>
       <h2>
-        🏠 {tx(home.title)}
+        <Icon e="🏠" /> {tx(home.title)}
         <span className={`pill hw-${hw.status}`} style={{ marginLeft: 10, fontSize: '0.6em', verticalAlign: 'middle' }}>
-          {STATUS_ICON[hw.status]} {t(`hw.status.${hw.status}`)}
+          <Icon e={STATUS_ICON[hw.status]} /> {t(`hw.status.${hw.status}`)}
         </span>
       </h2>
       <p className="muted">
@@ -131,7 +132,7 @@ export function HomeworkPage() {
             </div>
             {hw.work.comment && (
               <div>
-                💬 <b>{t('hw.teacherSays')}</b> {hw.work.comment}
+                <Icon e="💬" /> <b>{t('hw.teacherSays')}</b> {hw.work.comment}
               </div>
             )}
           </div>
@@ -139,7 +140,7 @@ export function HomeworkPage() {
       )}
       {!frozen && hw.work.comment && (
         <div className="card warn">
-          🔁 <b>{t('hw.redo')}</b> {hw.work.comment}
+          <Icon e="🔁" /> <b>{t('hw.redo')}</b> {hw.work.comment}
         </div>
       )}
 
@@ -149,11 +150,11 @@ export function HomeworkPage() {
 
       {home.rubric.length > 0 && (
         <div className="card">
-          <b>🎯 {t('hw.rubric')}</b>
+          <b><Icon e="🎯" /> {t('hw.rubric')}</b>
           <ul className="hw-rubric">
             {home.rubric.map((r, i) => (
               <li key={i}>
-                {frozen ? (hw.work.ticks[i] ? '✅' : '⬜') : '•'} {tx(r.text)} <b>({r.points})</b>
+                {frozen ? (hw.work.ticks[i] ? <Icon e="✅" /> : <Icon e="⬜" />) : '•'} {tx(r.text)} <b>({r.points})</b>
               </li>
             ))}
           </ul>
@@ -177,13 +178,13 @@ export function HomeworkPage() {
 
       {hw.given && home.upload && (
         <div className="card hw-upload">
-          <b>📎 {t('hw.files')}</b>
+          <b><Icon e="📎" /> {t('hw.files')}</b>
           {!frozen && <p className="muted">{t('hw.filesHint')}</p>}
           <div className="hw-files">
             {hw.work.files.map((f) => (
               <div key={f.id} className="hw-file">
                 <a href={f.url} target="_blank" rel="noreferrer">
-                  {f.type.startsWith('image/') ? <img src={f.url} alt={f.name} /> : <span className="hw-icon">📄</span>}
+                  {f.type.startsWith('image/') ? <img src={f.url} alt={f.name} /> : <span className="hw-icon"><Icon e="📄" /></span>}
                   <span>{f.name}</span>
                 </a>
                 {!frozen && (
@@ -202,7 +203,7 @@ export function HomeworkPage() {
           {!frozen && (
             <label className="hw-add">
               <input ref={fileInput} type="file" multiple accept={ACCEPT} disabled={busy} onChange={(e) => addFiles(e.target.files)} />
-              <span className="button">{busy ? '…' : `📷 ${t('hw.addFiles')}`}</span>
+              <span className="button">{busy ? '…' : <><Icon e="📷" /> {t('hw.addFiles')}</>}</span>
             </label>
           )}
         </div>
@@ -211,11 +212,11 @@ export function HomeworkPage() {
       {hw.given && needsSend && !frozen && (
         <div className="card">
           <label>
-            <b>💬 {t('hw.note')}</b>
+            <b><Icon e="💬" /> {t('hw.note')}</b>
             <textarea value={note} rows={3} onChange={(e) => setNote(e.target.value)} placeholder={t('hw.notePh')} />
           </label>
           <div className="task-foot">
-            {hw.status === 'sent' && <span className="ok-note">📨 {t('hw.sentAt', { date: fmtDate(hw.work.submitted_at, lang) })}</span>}
+            {hw.status === 'sent' && <span className="ok-note"><Icon e="📨" /> {t('hw.sentAt', { date: fmtDate(hw.work.submitted_at, lang) })}</span>}
             <span style={{ flex: 1 }} />
             <button className="primary" disabled={busy} onClick={send}>
               {hw.status === 'sent' ? t('hw.sendAgain') : t('hw.send')}

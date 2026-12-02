@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next'
 import { Bilgek } from '../Bilgek'
 import { fmtClock, timerLeft, useServerNow, type Timer } from '../lesson/control'
+import { Icon } from '../ui/Icon'
 
 /** Ticks on its own so the whole player (with code editors) does not re-render every second. */
 export function TimerText({ timer, offset }: { timer: Timer; offset: number }) {
@@ -19,8 +20,8 @@ export function TimerPill({ timer, offset }: { timer: Timer; offset: number }) {
   const cls = left <= 0 ? 'over' : left <= 60 ? 'soon' : ''
   return (
     <span className={`timer-pill ${cls}`} role="timer" title={t('cl.timer')}>
-      ⏱ {fmtClock(Math.ceil(left))}
-      {!timer?.ends_at && ' ⏸'}
+      <Icon e="⏱" /> {fmtClock(Math.ceil(left))}
+      {!timer?.ends_at && <>{' '}<Icon e="⏸" /></>}
     </span>
   )
 }
@@ -31,7 +32,7 @@ export function AttentionOverlay() {
   return (
     <div className="attention" role="alertdialog" aria-label={t('cl.attention')}>
       <Bilgek size={120} />
-      <h1>👀 {t('cl.attention')}</h1>
+      <h1><Icon e="👀" /> {t('cl.attention')}</h1>
       <p>{t('cl.attentionSub')}</p>
     </div>
   )

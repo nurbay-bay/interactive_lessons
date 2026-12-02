@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { api, type ClassItem, type QuarterReport, type ReportStudent, type StudentReport } from '../api'
 import { CopyButton } from './CopyButton'
+import { Icon, Rich } from '../ui/Icon'
 
 const LEVEL_CLASS = { high: 'hi', mid: 'mid', low: 'lo' } as const
 
@@ -53,7 +54,7 @@ export function Reports() {
   return (
     <div className="page">
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-        <h2 style={{ margin: 0, flex: 1 }}>📈 {t('rp.title')}</h2>
+        <h2 style={{ margin: 0, flex: 1 }}><Icon e="📈" /> {t('rp.title')}</h2>
         <Link to="/teacher"><button>←</button></Link>
         <label>
           {t('rp.cls')}{' '}
@@ -70,8 +71,8 @@ export function Reports() {
         </label>
         {rep && cid != null && (
           <>
-            <a href={`/api/classes/${cid}/quarter-report.csv${quarter ? `?quarter=${quarter}` : ''}`}><button>📥 {t('rp.csv')}</button></a>
-            <CopyButton text={() => aiText(rep, t)} label={`📋 ${t('rp.copyAi')}`} />
+            <a href={`/api/classes/${cid}/quarter-report.csv${quarter ? `?quarter=${quarter}` : ''}`}><button><Icon e="📥" /> {t('rp.csv')}</button></a>
+            <CopyButton text={() => aiText(rep, t)} label={<><Icon e="📋" /> {t('rp.copyAi')}</>} />
           </>
         )}
       </div>
@@ -140,9 +141,9 @@ function StudentCard({ rep, lessonLabel, lang, onClose }: {
       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
         <h3 style={{ margin: 0, flex: 1 }}>{s.name} · {rep.class.name}</h3>
         <button onClick={() => api.giveHelpBadge(s.id).then(() => setGiven(true))} disabled={given}>
-          {given ? `✅ ${t('gf.given')}` : t('gf.giveHelp')}
+          {given ? <><Icon e="✅" /> {t('gf.given')}</> : <Rich>{t('gf.giveHelp')}</Rich>}
         </button>
-        <button onClick={() => window.print()}>🖨️</button>
+        <button onClick={() => window.print()}><Icon e="🖨️" /></button>
         <button onClick={onClose}>✕</button>
       </div>
       <p>

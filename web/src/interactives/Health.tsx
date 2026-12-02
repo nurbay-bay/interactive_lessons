@@ -8,6 +8,7 @@ import { useServerNow } from '../lesson/control'
 import type { Interactive, Lang } from '../lesson/types'
 import { iconOf, txt } from './catalog'
 import { healthSteps, runAt, totalSeconds, type Step } from './healthSteps'
+import { Icon } from '../ui/Icon'
 
 const EYE = new Set(['eye-h', 'eye-v', 'eye-circle', 'eye-diag'])
 
@@ -20,7 +21,7 @@ function Picture({ step }: { step: Step }) {
     )
   return (
     <div className={`hx-pic hx-${step.anim ?? 'pulse'}`} aria-hidden>
-      {step.icon}
+      <Icon e={step.icon} size="1em" />
     </div>
   )
 }
@@ -38,7 +39,7 @@ export function HealthRun(props: { item: Interactive; lang: Lang; startedAt: num
     <div className={`hx-run ${big ? 'big' : ''}`} role="timer">
       <div className="hx-top">
         <b>
-          {iconOf(item.template)} {txt(item.title, lang)}
+          <Icon e={iconOf(item.template)} /> {txt(item.title, lang)}
         </b>
         <span style={{ flex: 1 }} />
         {!done && (
@@ -59,7 +60,7 @@ export function HealthRun(props: { item: Interactive; lang: Lang; startedAt: num
         </div>
       ) : (
         <>
-          {elapsed < 0 ? <div className="hx-pic">⏳</div> : <Picture key={index} step={step} />}
+          {elapsed < 0 ? <div className="hx-pic"><Icon e="⏳" /></div> : <Picture key={index} step={step} />}
           <p className="hx-text">{txt(step.text, lang)}</p>
           <div className="hx-left">{Math.ceil(left)}</div>
           <div className="hx-dots">
@@ -86,7 +87,7 @@ export function HealthCard({ item, lang }: { item: Interactive; lang: Lang }) {
     )
   return (
     <div className="card hx-card">
-      <div className="hx-card-pic">{iconOf(item.template)}</div>
+      <div className="hx-card-pic"><Icon e={iconOf(item.template)} /></div>
       <div style={{ flex: 1 }}>
         <b>{txt(item.title, lang)}</b>
         <span className="muted">
@@ -100,7 +101,7 @@ export function HealthCard({ item, lang }: { item: Interactive; lang: Lang }) {
         </ol>
       </div>
       <button className="primary" onClick={() => setStart(Date.now())}>
-        ▶ {t('ia.start')}
+        <Icon e="▶" /> {t('ia.start')}
       </button>
     </div>
   )
