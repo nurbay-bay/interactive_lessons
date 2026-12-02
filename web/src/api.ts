@@ -12,6 +12,10 @@ export type QuarterReport = {
   weak: Record<string, string[]>; class_avg: number | null; students: ReportStudent[]
 }
 export type StudentReport = { class: { id: number; name: string }; quarter: number | null; lessons: ReportLesson[]; student: ReportStudent }
+export type Progress = {
+  xp: number; level: number; from: number; to: number; into: number; span: number; helps: number
+  badges: { code: string; kind: string; at: string }[]; catalog: { code: string; kind: string }[]
+}
 export type StudentItem = { id: number; full_name: string; has_pin: boolean }
 export type StudentSession = { id: number; full_name: string; class_id: number; class_name: string; grade: number; xp: number }
 
@@ -346,6 +350,8 @@ export const api = {
     req<QuarterReport>(`/api/classes/${classId}/quarter-report${quarter ? `?quarter=${quarter}` : ''}`),
   studentReport: (id: number, quarter: number | null) =>
     req<StudentReport>(`/api/students/${id}/report${quarter ? `?quarter=${quarter}` : ''}`),
+  studentProgress: (id: number) => req<Progress>(`/api/students/${id}/progress`),
+  giveHelpBadge: (id: number) => req<Progress>(`/api/students/${id}/badges`, { method: 'POST', body: JSON.stringify({ code: 'peer_help' }) }),
   todo: (student_id: number) => req<TodoOut>(`/api/students/${student_id}/todo`),
   giveHomework: (sid: number, give: boolean, due: string | null) =>
     req<{ given?: string; due?: string | null }>(`/api/sessions/${sid}/homework`, { method: 'POST', body: JSON.stringify({ give, due }) }),

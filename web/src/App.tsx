@@ -17,6 +17,7 @@ import { LessonImport } from './teacher/LessonImport'
 import { LessonPreview } from './teacher/LessonPreview'
 import { SessionBoard } from './teacher/SessionBoard'
 import { Projector } from './teacher/Projector'
+import { Achievements } from './student/Achievements'
 import { Reports } from './teacher/Reports'
 import { TeacherHome } from './teacher/TeacherHome'
 
@@ -201,6 +202,7 @@ function StudentHome() {
           <p style={{ margin: '8px 0 0', color: 'var(--muted)' }}>{sessions?.length ? t('p.pickLesson') : t('bilgekHello')}</p>
         </div>
       </div>
+      <Achievements studentId={s.id} />
       <div style={{ display: 'grid', gap: 10, marginTop: 16 }}>
         {sessions?.map((x) => (
           <Link key={x.id} to={`/play/${x.id}`}>

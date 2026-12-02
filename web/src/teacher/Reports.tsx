@@ -133,10 +133,15 @@ function StudentCard({ rep, lessonLabel, lang, onClose }: {
 }) {
   const { t } = useTranslation()
   const s: ReportStudent = rep.student
+  const [given, setGiven] = useState(false)
+  useEffect(() => setGiven(false), [s.id])
   return (
     <div className="card" style={{ marginTop: 16, borderColor: 'var(--brand)' }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
         <h3 style={{ margin: 0, flex: 1 }}>{s.name} · {rep.class.name}</h3>
+        <button onClick={() => api.giveHelpBadge(s.id).then(() => setGiven(true))} disabled={given}>
+          {given ? `✅ ${t('gf.given')}` : t('gf.giveHelp')}
+        </button>
         <button onClick={() => window.print()}>🖨️</button>
         <button onClick={onClose}>✕</button>
       </div>
