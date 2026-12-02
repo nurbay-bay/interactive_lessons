@@ -16,6 +16,7 @@ from .ksp import router as ksp_router
 from .sessions import router as sessions_router
 from .packs import router as packs_router
 from .homework import router as homework_router
+from .reports import router as reports_router
 
 
 @asynccontextmanager
@@ -39,6 +40,7 @@ app.include_router(course_router)
 app.include_router(ksp_router)
 app.include_router(packs_router)
 app.include_router(homework_router)
+app.include_router(reports_router)
 
 
 @app.get("/api/health")

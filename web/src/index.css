@@ -440,3 +440,8 @@ button.mini { min-height: 28px; padding: 0 8px; }
 .hw-check textarea { width: 100%; }
 .catchup-note { border-color: var(--accent); }
 .catchup-pill { display: inline-block; margin-left: 6px; font-size: 0.8em; padding: 0 6px; border-radius: 999px; border: 1px solid var(--accent); white-space: nowrap; }
+
+.rp-table { border-collapse: collapse; font-size: 0.9em; }
+.rp-table th, .rp-table td { border: 1px solid var(--border); padding: 4px 8px; white-space: nowrap; }
+.rp-c { text-align: center; }
+button.link { background: none; border: 0; padding: 0; color: var(--brand); text-decoration: underline; cursor: pointer; font: inherit; }

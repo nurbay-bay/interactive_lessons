@@ -52,6 +52,9 @@ export function TeacherHome() {
         <Link to="/teacher/course">
           <button>🗺️ {t('c.title')}</button>
         </Link>
+        <Link to="/teacher/reports">
+          <button>📈 {t('rp.open')}</button>
+        </Link>
         <Link to="/teacher/ksp">
           <button>⚙️ {t('k.profiles')}</button>
         </Link>

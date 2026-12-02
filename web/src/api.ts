@@ -1,4 +1,17 @@
 export type ClassItem = { id: number; name: string; grade: number }
+export type ReportMark = { sid: number; mark: number | string | null; absent: boolean; manual: boolean; preliminary: boolean }
+export type ReportObjective = { points: number; max: number; pct: number | null; level: 'high' | 'mid' | 'low' | null }
+export type ReportStudent = {
+  id: number; name: string; marks: ReportMark[]; absent: number; avg: number | null; forecast: number | null; preliminary: boolean
+  objectives: Record<string, ReportObjective>
+  hw: { given: number; done: number; late: number; avg: number | null; items: { sid: number; status: string; mark: number | null; late: boolean }[] }
+}
+export type ReportLesson = { sid: number; date: string; topic?: { ru: string; kz: string }; number?: number; closed: boolean; objectives: string[] }
+export type QuarterReport = {
+  class: { id: number; name: string }; quarter: number | null; lessons: ReportLesson[]; objectives: string[]
+  weak: Record<string, string[]>; class_avg: number | null; students: ReportStudent[]
+}
+export type StudentReport = { class: { id: number; name: string }; quarter: number | null; lessons: ReportLesson[]; student: ReportStudent }
 export type StudentItem = { id: number; full_name: string; has_pin: boolean }
 export type StudentSession = { id: number; full_name: string; class_id: number; class_name: string; grade: number; xp: number }
 
@@ -329,6 +342,10 @@ export const api = {
       body: JSON.stringify({ source_md, data, ...link }),
     }),
   // homework and «Догони урок»
+  quarterReport: (classId: number, quarter: number | null) =>
+    req<QuarterReport>(`/api/classes/${classId}/quarter-report${quarter ? `?quarter=${quarter}` : ''}`),
+  studentReport: (id: number, quarter: number | null) =>
+    req<StudentReport>(`/api/students/${id}/report${quarter ? `?quarter=${quarter}` : ''}`),
   todo: (student_id: number) => req<TodoOut>(`/api/students/${student_id}/todo`),
   giveHomework: (sid: number, give: boolean, due: string | null) =>
     req<{ given?: string; due?: string | null }>(`/api/sessions/${sid}/homework`, { method: 'POST', body: JSON.stringify({ give, due }) }),
