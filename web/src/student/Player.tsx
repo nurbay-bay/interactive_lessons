@@ -20,11 +20,13 @@ import {
 import { checkOffline } from './offlineCheck'
 import { clockOffset, stageOpen, type Control } from '../lesson/control'
 import { AttentionOverlay, TimerPill } from './ClassControl'
+import { InteractiveView } from '../interactives/InteractiveView'
+import { HealthOverlay } from '../interactives/Health'
 import { ResultsExport } from './ResultsExport'
 import { makeResultFile } from './resultFile'
 import { readStudent } from './session'
 import { Bilgek } from '../Bilgek'
-import type { Interactive, L10n, Lang, Lesson } from '../lesson/types'
+import type { L10n, Lang, Lesson } from '../lesson/types'
 import { Markdown } from './Markdown'
 import { TaskView, type StudentTask } from './TaskView'
 
@@ -379,7 +381,7 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
                   storageKey={storageKey(id)}
                 />
               ) : lesson.interactives[id] ? (
-                <InteractiveCard key={id} item={lesson.interactives[id]} lang={lang} onSave={(v) => saveInteractive(id, v)} saved={attempts[id]?.answer} />
+                <InteractiveView key={id} item={lesson.interactives[id]} lesson={lesson} lang={lang} onSave={(v) => saveInteractive(id, v)} saved={attempts[id]?.answer} />
               ) : null,
             )}
             {stage === stages.length - 1 && lesson.differentiation && lesson.differentiation.star.length > 0 && (
@@ -449,7 +451,11 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
         )}
       </aside>
     </div>
-    {control?.locked && !closed && <AttentionOverlay />}
+    {control?.run && lesson.interactives[control.run.id] ? (
+      <HealthOverlay key={control.run.at} item={lesson.interactives[control.run.id]} lang={lang} at={control.run.at} offset={offset} />
+    ) : (
+      control?.locked && !closed && <AttentionOverlay />
+    )}
     </>
   )
 }
@@ -473,57 +479,6 @@ function StarBlock(props: {
         ) : null,
       )}
     </details>
-  )
-}
-
-function InteractiveCard({ item, lang, onSave, saved }: { item: Interactive; lang: Lang; onSave: (v: unknown) => Promise<unknown>; saved?: unknown }) {
-  const { t } = useTranslation()
-  const tx = (v?: L10n) => v?.[lang] ?? ''
-  const [value, setValue] = useState<Record<string, string>>((saved as Record<string, string>) ?? {})
-  const [done, setDone] = useState(!!saved)
-  const p = item.params as Record<string, L10n | undefined>
-
-  if (item.template === 'traffic_light') {
-    const lights = [
-      ['green', '🟢', p.green ?? { ru: 'Всё понятно', kz: 'Бәрі түсінікті' }],
-      ['yellow', '🟡', p.yellow ?? { ru: 'Есть вопросы', kz: 'Сұрақтарым бар' }],
-      ['red', '🔴', p.red ?? { ru: 'Нужна помощь', kz: 'Көмек керек' }],
-    ] as const
-    return (
-      <div className="card">
-        <h3 style={{ marginTop: 0 }}>{tx(item.title)}</h3>
-        <div style={{ display: 'grid', gap: 8 }}>
-          {lights.map(([k, icon, label]) => (
-            <button key={k} className={value.light === k ? 'primary' : ''} onClick={() => setValue({ ...value, light: k })} style={{ textAlign: 'left' }}>
-              {icon} {tx(label)}
-            </button>
-          ))}
-        </div>
-        {p.finish_sentence && (
-          <label style={{ display: 'block', marginTop: 10 }}>
-            {tx(p.finish_sentence)}
-            <textarea className="answer-box small" value={value.text ?? ''} onChange={(e) => setValue({ ...value, text: e.target.value })} />
-          </label>
-        )}
-        <div className="task-foot">
-          <span style={{ flex: 1 }}>{done && `✅ ${t('p.saved')}`}</span>
-          <button className="primary" disabled={!value.light} onClick={() => onSave(value).then(() => setDone(true))}>
-            {t('p.send')}
-          </button>
-        </div>
-      </div>
-    )
-  }
-  const offline = ['physminute', 'eye_gym', 'neuro_gym'].includes(item.template)
-  return (
-    <div className="card interactive-stub">
-      <Bilgek size={48} />
-      <div>
-        <b>{tx(item.title)}</b>
-        {item.minutes ? <span className="muted"> · {item.minutes} {t('t.min')}</span> : null}
-        <div className="muted">{offline ? t('p.offlineActivity') : t('p.interactiveSoon', { name: item.template })}</div>
-      </div>
-    </div>
   )
 }
 

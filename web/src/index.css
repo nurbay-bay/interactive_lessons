@@ -134,6 +134,7 @@ select { font: inherit; min-height: 36px; border-radius: 8px; border: 1px solid 
 .stage-btn.cur { background: var(--bg); outline: 2px solid var(--brand); }
 .stage-btn .num { width: 26px; text-align: center; flex: none; }
 .stage-main { padding: 20px; display: grid; gap: 14px; align-content: start; max-width: 900px; width: 100%; margin: 0 auto; }
+.stage-main > * { min-width: 0; }
 .stage-nav { display: flex; gap: 8px; margin-top: 8px; }
 .side { border-left: 1px solid var(--border); background: var(--surface); width: 56px; transition: width .2s; }
 .side.open { width: 320px; }
@@ -362,7 +363,7 @@ button.mini { min-height: 28px; padding: 0 8px; }
 .lc-note summary { cursor: pointer; color: var(--muted); }
 
 /* ---------- M5: projector ---------- */
-.projector { position: fixed; inset: 0; z-index: 30; display: grid; grid-template-rows: auto auto 1fr auto; background: var(--bg); color: var(--text); font-size: clamp(18px, 1.55vw, 34px); overflow: hidden; }
+.projector { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font-size: clamp(18px, 1.55vw, 34px); overflow: hidden; }
 .projector.contrast { --brand: #005f6b; --brand-strong: #003d45; --accent: #b37a00; --bg: #ffffff; --surface: #ffffff; --text: #000000; --muted: #333333; --border: #000000; }
 .projector button { font-size: 15px; }
 .pj-head { display: flex; gap: 1em; align-items: center; padding: 0.3em 1em; border-bottom: 2px solid var(--border); background: var(--surface); }
@@ -374,7 +375,7 @@ button.mini { min-height: 28px; padding: 0 8px; }
 .pj-timer.over { color: var(--danger); animation: pj-blink 1s steps(2) infinite; }
 @keyframes pj-blink { 50% { opacity: 0.35; } }
 .pj-attention-note { background: var(--accent); color: #000; text-align: center; font-size: 0.75em; padding: 0.15em; }
-.pj-body { overflow: auto; padding: 0.8em 2em 1.5em; }
+.pj-body { flex: 1; min-height: 0; overflow: auto; padding: 0.8em 2em 1.5em; }
 .pj-body h1 { font-size: 1.7em; margin: 0.1em 0 0.4em; color: var(--brand-strong); }
 .pj-body h2 { font-size: 1.1em; margin: 1em 0 0.3em; }
 .pj-min { font-size: 0.6em; font-weight: 400; }

@@ -13,6 +13,8 @@ export type Control = {
   now: string
   pick?: { id: number; name: string; n: number } | null
   show?: 'stage' | 'live' | 'glossary'
+  /** a health interactive the teacher started on every screen */
+  run?: { id: string; at: string } | null
 }
 
 /** Server clock minus this computer's clock, ms (school PCs are often minutes off). */

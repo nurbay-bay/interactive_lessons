@@ -8,7 +8,9 @@ State lives in LessonSession.control:
   timer            — {"ends_at": iso, "total": s} running | {"left": s, "total": s} paused | None
   pick, picked     — the last random student and who was already picked (no repeats until all were)
   show             — what the projector shows: stage | live | glossary
+  run              — {"id", "at"}: a physical minute / eye or neuro gymnastics started by the teacher on every screen
 Times are UTC ISO strings with «Z»; every answer carries «now» so screens can correct their clocks."""
+import json
 import secrets
 import threading
 from datetime import datetime, timedelta
@@ -28,9 +30,26 @@ ONLINE = timedelta(seconds=60)
 MODES = ("self", "teacher_led")
 SHOWS = ("stage", "live", "glossary")
 MAX_TIMER = 3 * 60 * 60
+HEALTH = ("physminute", "eye_gym", "neuro_gym")
+# self-assessment interactives: their saved value has «light» (green/yellow/red) and/or «text» (web/src/interactives)
+REFLECTION = ("traffic_light", "three_two_one", "success_ladder", "finish_sentence", "emoji_scale", "success_tree", "target")
 # control is one JSON value: two clicks at once (board + projector, two keys) must not overwrite each other.
 # One server process (start.bat) — a lock is enough; with several processes this becomes SELECT … FOR UPDATE.
 _control_lock = threading.Lock()
+
+
+def reflection_of(data: dict, att: dict) -> Optional[dict]:
+    """The student's self-assessment: light + text from the reflection interactives (the last one in the lesson wins)."""
+    out: dict = {}
+    for tid, item in data.get("interactives", {}).items():
+        v = att[tid].answer.get("value") if tid in att else None
+        if item.get("template") not in REFLECTION or not isinstance(v, dict):
+            continue
+        if v.get("light") in ("green", "yellow", "red"):
+            out["light"] = v["light"]
+        if isinstance(v.get("text"), str) and v["text"].strip():
+            out["text"] = "; ".join(x for x in (out.get("text"), v["text"].strip()) if x)
+    return out or None
 
 
 def _iso(d: datetime) -> str:
@@ -59,6 +78,7 @@ def control_out(s: LessonSession, data: dict) -> dict:
         "timer": c.get("timer") or None,
         "pick": c.get("pick"),
         "show": c.get("show") if c.get("show") in SHOWS else "stage",
+        "run": c.get("run") or None,
         "closed": s.closed,
         "now": _iso(datetime.utcnow()),
     }
@@ -77,11 +97,13 @@ def live(sid: int, db: Session = Depends(get_session)):
 class ControlIn(BaseModel):
     mode: Optional[str] = None  # self | teacher_led
     stage: Optional[int] = None
+    move: Optional[int] = None  # +1 / -1: next / previous stage from the current one (quick clicks add up)
     locked: Optional[bool] = None
     show: Optional[str] = None  # stage | live | glossary
     timer: Optional[str] = None  # start | pause | resume | stop | add
     seconds: Optional[int] = None  # start: duration (default: stage minutes); add: +/- seconds
     pick: Optional[bool] = None  # True: pick a random student; False: hide the pick
+    run: Optional[str] = None  # id of a health interactive to start on every screen; "" = stop it
 
 
 @router.post("/{sid}/control")
@@ -100,11 +122,13 @@ def _apply_control(db: Session, sid: int, body: ControlIn) -> dict:
         if body.mode not in MODES:
             raise HTTPException(422, "bad_mode")
         s.mode = body.mode
+    if body.move:
+        body.stage = min(max(int(c.get("stage", 0)) + body.move, 0), max(len(stages) - 1, 0))
     if body.stage is not None:
         if not 0 <= body.stage < len(stages):
             raise HTTPException(422, "bad_stage")
         if body.stage != c.get("stage", 0):
-            c["stage"], c["stage_at"] = body.stage, _iso(now)
+            c["stage"], c["stage_at"], c["run"] = body.stage, _iso(now), None
     if body.locked is not None:
         c["locked"] = body.locked
     if body.show is not None:
@@ -113,6 +137,11 @@ def _apply_control(db: Session, sid: int, body: ControlIn) -> dict:
         c["show"] = body.show
     if body.timer is not None:
         c["timer"] = _timer(c.get("timer"), body.timer, body.seconds, stages[min(c.get("stage", 0), len(stages) - 1)] if stages else {}, now)
+    if body.run is not None:
+        item = lesson.data.get("interactives", {}).get(body.run)
+        if body.run and (not item or item.get("template") not in HEALTH):
+            raise HTTPException(422, "bad_run")
+        c["run"] = {"id": body.run, "at": _iso(now)} if body.run else None
     if body.pick is True:
         c["pick"], c["picked"] = _pick(db, s, c)
     elif body.pick is False:
@@ -206,12 +235,19 @@ def projector_live(sid: int, db: Session = Depends(get_session)):
         mine = [a for a in attempts if a.task_id == tid]
         scored = [a for a in mine if t["type"] in MACHINE_CHECKED and a.checked_by == "auto" and a.max_points]
         tasks[tid] = {"done": len(mine), "avg_pct": round(sum(a.points / a.max_points for a in scored) / len(scored), 3) if scored else None}
+    interactives = data.get("interactives", {})
     lights: dict[str, int] = {}
-    for a in attempts:
-        if data.get("interactives", {}).get(a.task_id, {}).get("template") == "traffic_light":
-            light = (a.answer.get("value") or {}).get("light") if isinstance(a.answer.get("value"), dict) else None
-            if light:
-                lights[light] = lights.get(light, 0) + 1
+    values: dict[str, list] = {}
+    for a in sorted(attempts, key=lambda a: json.dumps(a.answer, sort_keys=True, ensure_ascii=False)):  # order ≠ who answered
+        item = interactives.get(a.task_id)
+        if not item:
+            continue
+        v = a.answer.get("value")
+        values.setdefault(a.task_id, []).append(v)
+    for st in present:  # one light per student, like the board: the last reflection of the lesson
+        ref = reflection_of(data, {a.task_id: a for a in attempts if a.student_id == st.id})
+        if ref and ref.get("light"):
+            lights[ref["light"]] = lights.get(ref["light"], 0) + 1
     return {
         "control": control_out(s, data),
         "total": len(students),
@@ -222,4 +258,5 @@ def projector_live(sid: int, db: Session = Depends(get_session)):
         "on_stage": on_stage,
         "tasks": tasks,
         "lights": lights,
+        "interactives": values,  # what students did in each interactive, without names
     }

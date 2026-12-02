@@ -7,6 +7,7 @@ import { sendControl } from './controlApi'
 import { clockOffset, useServerNow } from '../lesson/control'
 import type { Lang } from '../lesson/types'
 import { Markdown } from '../student/Markdown'
+import { iconOf } from '../interactives/catalog'
 import { TimerText } from '../student/ClassControl'
 
 export function LessonControl({ sid, board, lang, onChange }: { sid: number; board: Board; lang: Lang; onChange: () => void }) {
@@ -39,14 +40,14 @@ export function LessonControl({ sid, board, lang, onChange }: { sid: number; boa
             🧑‍🏫 {t('cl.modeLed')}
           </button>
         </div>
-        <button disabled={c.stage === 0} onClick={() => send({ stage: c.stage - 1 })} title={t('cl.prev')} aria-label={t('cl.prev')}>
+        <button disabled={c.stage === 0} onClick={() => send({ move: -1 })} title={t('cl.prev')} aria-label={t('cl.prev')}>
           ◀
         </button>
         <b className="lc-stage">
           {t('cl.stageOf', { n: c.stage + 1, m: stages.length })}: {cur?.offline ? '✋ ' : ''}
           {cur?.title[lang]}
         </b>
-        <button disabled={c.stage >= stages.length - 1} onClick={() => send({ stage: c.stage + 1 })} title={t('cl.next')} aria-label={t('cl.next')}>
+        <button disabled={c.stage >= stages.length - 1} onClick={() => send({ move: 1 })} title={t('cl.next')} aria-label={t('cl.next')}>
           ▶
         </button>
         <span className={over ? 'error' : 'muted'}>
@@ -85,6 +86,26 @@ export function LessonControl({ sid, board, lang, onChange }: { sid: number; boa
           ))}
         </div>
       </div>
+      {((cur?.health.length ?? 0) > 0 || c.run) && (
+        <div className="lc-row">
+          {cur?.health.map((h) =>
+            c.run?.id === h.id ? (
+              <button key={h.id} className="primary" onClick={() => send({ run: '' })}>
+                ■ {t('ia.stop')}: {h.title[lang]}
+              </button>
+            ) : (
+              <button key={h.id} onClick={() => send({ run: h.id })} title={t('ia.runHint')}>
+                ▶ {iconOf(h.template)} {h.title[lang]}
+              </button>
+            ),
+          )}
+          {c.run && !cur?.health.some((h) => h.id === c.run?.id) && (
+            <button className="primary" onClick={() => send({ run: '' })}>
+              ■ {t('ia.stop')}
+            </button>
+          )}
+        </div>
+      )}
       {note && <p className="error" style={{ margin: 0 }}>{note}</p>}
       {cur?.teacher?.[lang] && (
         <details className="lc-note">

@@ -8,10 +8,13 @@ import { useParams } from 'react-router-dom'
 import { api, type ControlIn, type ProjectorData, type ProjectorLive } from '../api'
 import { setLang } from '../i18n'
 import { clockOffset, fmtClock, timerLeft, useServerNow, type Control, type Timer } from '../lesson/control'
-import type { Interactive, L10n, Lang, Lesson } from '../lesson/types'
+import type { L10n, Lang, Lesson } from '../lesson/types'
 import { Markdown } from '../student/Markdown'
 import type { StudentTask } from '../student/TaskView'
 import { sendControl } from './controlApi'
+import { isHealth } from '../interactives/catalog'
+import { HealthRun } from '../interactives/Health'
+import { ProjectorInteractive } from '../interactives/ProjectorInteractive'
 
 type PLesson = Omit<Lesson, 'tasks'> & { tasks: Record<string, StudentTask> }
 const POLL_MS = 2000
@@ -105,17 +108,18 @@ export function Projector() {
   const stageCount = lesson?.stages.length ?? 0
 
   // keys: e.code, so the Russian/Kazakh keyboard layout does not matter
-  const ctl = useRef({ c, stageCount, send })
-  ctl.current = { c, stageCount, send }
+  const healthIds = (lesson?.stages[c?.stage ?? 0]?.items ?? []).filter((id) => isHealth(lesson?.interactives[id]?.template ?? ''))
+  const ctl = useRef({ c, stageCount, send, healthIds })
+  ctl.current = { c, stageCount, send, healthIds }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const { c, stageCount, send } = ctl.current
       if (!c || e.ctrlKey || e.altKey || e.metaKey || (e.target as HTMLElement)?.closest?.('input, textarea, select')) return
       const act: Record<string, () => void> = {
-        ArrowRight: () => c.stage < stageCount - 1 && send({ stage: c.stage + 1 }),
-        PageDown: () => c.stage < stageCount - 1 && send({ stage: c.stage + 1 }),
-        ArrowLeft: () => c.stage > 0 && send({ stage: c.stage - 1 }),
-        PageUp: () => c.stage > 0 && send({ stage: c.stage - 1 }),
+        ArrowRight: () => c.stage < stageCount - 1 && send({ move: 1 }),
+        PageDown: () => c.stage < stageCount - 1 && send({ move: 1 }),
+        ArrowLeft: () => c.stage > 0 && send({ move: -1 }),
+        PageUp: () => c.stage > 0 && send({ move: -1 }),
         Space: () => send({ timer: !c.timer ? 'start' : c.timer.ends_at ? 'pause' : 'resume' }),
         KeyB: () => send({ locked: !c.locked }),
         Period: () => send({ locked: !c.locked }),
@@ -127,6 +131,11 @@ export function Projector() {
         KeyC: () => setContrast((v) => (writeFlag('projector-contrast', !v), !v)),
         KeyH: () => setBar((v) => (writeFlag('projector-bar', !v), !v)),
         Escape: () => setPickShown(false),
+        Enter: () => {
+          if (c.run) return send({ run: '' })
+          const id = ctl.current.healthIds[0]
+          if (id) send({ run: id })
+        },
       }
       const fn = act[e.code]
       if (!fn) return
@@ -140,6 +149,7 @@ export function Projector() {
   if (!data || !live || !lesson || !c) return <div className="projector"><div className="pj-body">{error || '…'}</div></div>
   const tx = (v?: L10n | null) => v?.[lang] ?? ''
   const stage = lesson.stages[c.stage]
+  const running = c.run && lesson.interactives[c.run.id] ? c.run : null
 
   return (
     <div className={`projector ${contrast ? 'contrast' : ''}`}>
@@ -160,21 +170,23 @@ export function Projector() {
       {c.locked && <div className="pj-attention-note">👀 {t('cl.attentionProj')}</div>}
 
       <main className="pj-body">
-        {c.show === 'live' ? (
+        {running ? (
+          <HealthRun key={running.at} item={lesson.interactives[running.id]} lang={lang} startedAt={Date.parse(running.at)} offset={offset} big />
+        ) : c.show === 'live' ? (
           <LiveView lesson={lesson} live={live} lang={lang} />
         ) : c.show === 'glossary' ? (
           <GlossaryView lesson={lesson} lang={lang} />
         ) : (
-          <StageView lesson={lesson} index={c.stage} lang={lang} />
+          <StageView lesson={lesson} index={c.stage} lang={lang} values={live.interactives ?? {}} onRun={(id) => send({ run: id })} />
         )}
       </main>
 
       {bar ? (
         <footer className="pj-bar">
-          <button disabled={c.stage === 0} onClick={() => send({ stage: c.stage - 1 })} aria-label={t('cl.prev')}>
+          <button disabled={c.stage === 0} onClick={() => send({ move: -1 })} aria-label={t('cl.prev')}>
             ◀
           </button>
-          <button disabled={c.stage >= stageCount - 1} onClick={() => send({ stage: c.stage + 1 })} aria-label={t('cl.next')}>
+          <button disabled={c.stage >= stageCount - 1} onClick={() => send({ move: 1 })} aria-label={t('cl.next')}>
             ▶
           </button>
           <span className="lc-sep" />
@@ -184,6 +196,11 @@ export function Projector() {
           {c.timer && <button onClick={() => send({ timer: 'add', seconds: 60 })}>+1 {t('cl.min')}</button>}
           {c.timer && <button onClick={() => send({ timer: 'stop' })} aria-label={t('cl.stop')}>⏹</button>}
           <span className="lc-sep" />
+          {running && (
+            <button className="primary" onClick={() => send({ run: '' })}>
+              ■ {t('ia.stop')}
+            </button>
+          )}
           <button className={c.locked ? 'primary' : ''} onClick={() => send({ locked: !c.locked })}>
             👀 {c.locked ? t('cl.attentionOff') : t('cl.attentionOn')}
           </button>
@@ -276,7 +293,8 @@ function LessonClock({ started, duration, offset }: { started: string; duration:
   )
 }
 
-function StageView({ lesson, index, lang }: { lesson: PLesson; index: number; lang: Lang }) {
+function StageView(props: { lesson: PLesson; index: number; lang: Lang; values: Record<string, unknown[]>; onRun: (id: string) => void }) {
+  const { lesson, index, lang, values, onRun } = props
   const { t } = useTranslation()
   const tx = (v?: L10n | null) => v?.[lang] ?? ''
   const st = lesson.stages[index]
@@ -299,7 +317,11 @@ function StageView({ lesson, index, lang }: { lesson: PLesson; index: number; la
         </div>
       )}
       {items.map((id) =>
-        lesson.tasks[id] ? <PTask key={id} task={lesson.tasks[id]} lang={lang} /> : <PInteractive key={id} item={lesson.interactives[id]} lang={lang} />,
+        lesson.tasks[id] ? (
+          <PTask key={id} task={lesson.tasks[id]} lang={lang} />
+        ) : (
+          <ProjectorInteractive key={id} item={lesson.interactives[id]} lesson={lesson} lang={lang} values={values[id] ?? []} onRun={() => onRun(id)} />
+        ),
       )}
       {empty && <p className="muted">{t('cl.noContent')}</p>}
     </div>
@@ -345,19 +367,6 @@ function PTask({ task, lang }: { task: StudentTask; lang: Lang }) {
         task.items && <ul className="pj-chips">{task.items.map((it) => <li key={it.key}>{tx(it.text)}</li>)}</ul>
       )}
       {task.groups && <p className="muted">→ {task.groups.map((g) => tx(g.name)).join(' · ')}</p>}
-    </section>
-  )
-}
-
-function PInteractive({ item, lang }: { item: Interactive; lang: Lang }) {
-  const { t } = useTranslation()
-  const icon = { physminute: '🤸', eye_gym: '👁️', neuro_gym: '🧠', traffic_light: '🚦' }[item.template] ?? '🎲'
-  return (
-    <section className="pj-task pj-inter">
-      <b>
-        {icon} {item.title[lang]}
-      </b>
-      {item.minutes ? <span className="muted"> · {item.minutes} {t('cl.min')}</span> : null}
     </section>
   )
 }

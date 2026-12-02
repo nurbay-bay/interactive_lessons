@@ -25,6 +25,10 @@
   `/live` опрашивают ученики, `/projector` + `/projector/live` — проектор, без ответов и без имён рядом с результатами),
   `web/src/lesson/control.ts` (таймер по часам сервера, `stageOpen`), `teacher/LessonControl.tsx`, `teacher/Projector.tsx`, `student/ClassControl.tsx`.
   Присутствие — одна строка на ученика и урок (уникальный индекс, `db.unique_presence`).
+- Интерактивы: `web/src/interactives/` — `catalog.ts` (шаблоны, готовность, проверка `params` для конвертера), `healthSteps.ts`
+  (наборы упражнений, `runAt` — шаг по часам сервера), компоненты `Health`/`Reflections`/`Special`, `InteractiveView` (ученик),
+  `ProjectorInteractive` (проектор). Сервер: `control.run` в `classroom.py`, рефлексия — `reflection_of` (сигнал + текст).
+  Параметры шаблонов — таблица в `docs/lesson-format.md` §2.5. Тексты интерактивов не должны раскрывать ответы заданий.
 - «Просмотр как ученик»: `teacher/LessonPreview.tsx` + `Player` с `preview` → `/api/preview/*` в `sessions.py` (ничего не сохраняется).
 
 ## Правила

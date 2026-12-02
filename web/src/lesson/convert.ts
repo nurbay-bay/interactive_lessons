@@ -4,6 +4,7 @@
  * so the teacher can paste the list back to the AI for a fix.
  */
 import yaml from 'js-yaml'
+import { checkInteractive } from '../interactives/catalog'
 import {
   TASK_TYPES,
   type Badge,
@@ -676,6 +677,11 @@ function validateCross(ctx: Ctx, L: Lesson, src: string, blockLine: Map<string, 
   for (const i of Object.values(L.interactives)) {
     const line = at(`interactive ${i.id}`)
     if (i.badge && !badgeIds.has(i.badge)) ctx.err(`Нет значка «${i.badge}» в lesson.badges`, line)
+    if (i.template) {
+      const r = checkInteractive(i, L)
+      for (const e of r.errors) ctx.err(e, line)
+      for (const w of r.warnings) ctx.warn(w, line)
+    }
   }
   if (L.differentiation) {
     at('differentiation')

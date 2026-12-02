@@ -120,3 +120,46 @@ def test_control_clicks_at_once_do_not_overwrite_each_other():
             assert all(r.status_code == 200 for r in pool.map(lambda b: client.post(f"/api/sessions/{sid}/control", json=b), bodies))
         c = client.get(f"/api/sessions/{sid}/projector/live").json()["control"]
         assert (c["stage"], c["show"], c["locked"], c["mode"]) == (3, "live", True, "teacher_led") and c["timer"]
+
+
+def test_health_run_and_interactive_results():
+    with TestClient(app) as client:
+        sid, (a, b, _) = _setup(client)
+        ctl = lambda **body: client.post(f"/api/sessions/{sid}/control", json=body)  # noqa: E731
+        inter = lambda st, item, v: client.post(f"/api/sessions/{sid}/interactive", json={"student_id": st, "item_id": item, "value": v})  # noqa: E731
+
+        # the teacher starts the physical minute on every screen; a reflection cannot be «run»
+        run = ctl(run="w_phys").json()["run"]
+        assert run["id"] == "w_phys" and run["at"]
+        assert client.get(f"/api/sessions/{sid}/live").json()["run"]["id"] == "w_phys"
+        assert ctl(run="w_reflect").status_code == 422 and ctl(run="nope").status_code == 422
+        assert ctl(run="").json()["run"] is None
+        ctl(run="w_phys")
+        assert ctl(stage=1).json()["run"] is None  # a new stage stops it
+
+        # reflections of any template feed the 🚦 column; the projector gets values without names
+        inter(a, "w_light", {"light": "red"})  # mood at the start
+        inter(a, "w_reflect", {"light": "green", "score": 5, "text": "Самое интересное — ENIAC"})
+        inter(b, "w_lab", {"choices": [0, 1, 2, 3], "name": "Умные очки"})
+        rows = {r["id"]: r for r in client.get(f"/api/sessions/{sid}/board").json()["students"]}
+        assert rows[a]["reflection"] == {"light": "green", "text": "Самое интересное — ENIAC"}
+        assert rows[b]["reflection"] is None
+        rep = client.get(f"/api/sessions/{sid}/report").json()["reflection"]
+        assert rep["lights"] == {"green": 1} and rep["phrases"][0]["text"].startswith("Самое")
+
+        lv = client.get(f"/api/sessions/{sid}/projector/live").json()
+        assert lv["interactives"]["w_lab"] == [{"choices": [0, 1, 2, 3], "name": "Умные очки"}]
+        assert lv["lights"] == {"green": 1}  # the mood light at the start does not count
+        names = {r["name"] for r in rows.values()}
+        assert not any(n in json.dumps(lv["interactives"], ensure_ascii=False) for n in names)
+
+
+def test_quick_next_clicks_add_up():
+    with TestClient(app) as client:
+        sid, _ = _setup(client)
+        ctl = lambda **body: client.post(f"/api/sessions/{sid}/control", json=body)  # noqa: E731
+        for _ in range(3):
+            ctl(move=1)
+        assert client.get(f"/api/sessions/{sid}/live").json()["stage"] == 3
+        assert ctl(move=-10).json()["stage"] == 0  # never below the first stage
+        assert ctl(move=99).json()["stage"] == len(LESSON["stages"]) - 1

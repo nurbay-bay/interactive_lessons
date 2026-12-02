@@ -12,7 +12,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
-from .classroom import control_out
+from .classroom import HEALTH, control_out, reflection_of
 from .db import get_session
 from .grading import AUTO_TYPES, MACHINE_CHECKED
 from .models import Attempt, Grade, Lesson, LessonSession, SchoolClass, SessionPresence, Student
@@ -51,11 +51,7 @@ def _student_rows(s, lesson, students, attempts, presence, overrides):
         res = compute_result(data, att)
         p = presence.get(st.id)
         g = overrides.get(st.id)
-        reflection = next(
-            (a.answer.get("value") for tid, a in att.items()
-             if data.get("interactives", {}).get(tid, {}).get("template") == "traffic_light"),
-            None,
-        )
+        reflection = reflection_of(data, att)
         rows.append({
             "id": st.id,
             "name": st.full_name,
@@ -93,11 +89,15 @@ def board(sid: int, db: Session = Depends(get_session)):
             "items": t.get("checklist") or t.get("rubric") or [], "fields": t.get("fields") or [],
         })
     rows = _student_rows(s, lesson, students, attempts, presence, overrides)
+    inter = data.get("interactives", {})
     return {
         "session": {"id": s.id, "lesson_id": s.lesson_id, "class_name": f"{cls.grade}{cls.letter}", "closed": s.closed, "pin": s.teacher_pin,
                     "started_at": s.started_at.isoformat(), "topic": data["meta"].get("topic")},
         "stages": [{"id": x["id"], "title": x["title"], "minutes": x.get("minutes", 0), "teacher": x.get("teacher"),
-                    "offline": bool(x.get("offline"))} for x in data.get("stages", [])],
+                    "offline": bool(x.get("offline")),
+                    "health": [{"id": i, "title": inter[i]["title"], "template": inter[i]["template"]}
+                               for i in x.get("items", []) if inter.get(i, {}).get("template") in HEALTH]}
+                   for x in data.get("stages", [])],
         "control": control_out(s, data),
         "tasks": tasks,
         "descriptors": [{"id": d["id"], "text": d["text"], "points": d["points"], "objective": d["objective"]}

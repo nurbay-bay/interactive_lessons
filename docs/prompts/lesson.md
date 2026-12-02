@@ -155,7 +155,8 @@ minutes: 1
 badge: b_x                     # необязательно
 params: {}
 ```
-Шаблоны: разминка — quiz_race, true_false_race, odd_one_out, match_race, order_race, which_first, word_cloud, guess_picture, crossword; рефлексия — traffic_light, three_two_one, success_ladder, finish_sentence, emoji_scale, success_tree, target; здоровье — physminute, eye_gym, neuro_gym.
+Шаблоны, которые уже работают: разминка — which_first («что раньше?»); рефлексия — traffic_light, three_two_one, success_ladder, finish_sentence, emoji_scale, success_tree, target; здоровье — physminute, eye_gym, neuro_gym; инструменты — abacus (счёты), timeline_explorer (лента времени), inventor_lab (лаборатория изобретателя). Пока без игры (только карточка): quiz_race, true_false_race, odd_one_out, match_race, order_race, word_cloud, guess_picture, crossword — для разминки лучше задание single/truefalse с graded: false.
+params (необязательны, кроме stops): physminute/eye_gym/neuro_gym — `steps: [{text: {ru, kz}, seconds: 15, icon: "🤸"}]` (свои движения по теме урока; без steps — встроенный набор); traffic_light — `green/yellow/red/finish_sentence: {ru, kz}`; emoji_scale/success_ladder — `labels: [{ru, kz}]`; target — `sectors: [{ru, kz}]` (до 6 критериев); finish_sentence — `starters: [{ru, kz}]`; three_two_one — `prompts: [3 текста]`; abacus — `target: 57` или `targets: [..]`; timeline_explorer — обязательно `stops: [{title: {ru, kz}, year: 1642, icon: "⚙️", text: {ru, kz}}]`; which_first — `items: [{text: {ru, kz}, year: 1642}]` (3+ разных года; без items берёт остановки ленты времени), `seconds: 60`, `goal: 8`; inventor_lab — `parts: [{name: {ru, kz}, options: [{ru, kz}]}]`. Тексты интерактивов не должны подсказывать ответы заданий.
 
 ```
 # glossary

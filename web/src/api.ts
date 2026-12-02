@@ -113,7 +113,7 @@ export type BoardStudent = {
 }
 export type Board = {
   session: { id: number; lesson_id: number; class_name: string; closed: boolean; pin: string; started_at: string; topic: T2 }
-  stages: { id: string; title: T2; minutes: number; teacher?: T2 | null; offline: boolean }[]
+  stages: { id: string; title: T2; minutes: number; teacher?: T2 | null; offline: boolean; health: { id: string; title: T2; template: string }[] }[]
   control: import('./lesson/control').Control
   tasks: BoardTask[]
   descriptors: { id: string; text: T2; points: number; objective: string }[]
@@ -146,15 +146,19 @@ export type ProjectorLive = {
   on_stage: number[]
   tasks: Record<string, { done: number; avg_pct: number | null }>
   lights: Record<string, number>
+  /** what students did in each interactive, without names */
+  interactives: Record<string, unknown[]>
 }
 export type ControlIn = {
   mode?: 'self' | 'teacher_led'
   stage?: number
+  move?: number
   locked?: boolean
   show?: 'stage' | 'live' | 'glossary'
   timer?: 'start' | 'pause' | 'resume' | 'stop' | 'add'
   seconds?: number
   pick?: boolean
+  run?: string
 }
 
 export type CourseGrade = { grade: number; quarters: Record<string, number>; deviations: number; decisions_open: number }

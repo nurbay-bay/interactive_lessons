@@ -98,7 +98,7 @@ try {
   await proj.keyboard.press('Digit1')
   await proj.keyboard.press('PageDown') // what a wireless presenter sends
   await proj.locator('.pj-stage', { hasText: '3/8' }).waitFor()
-  await student.getByRole('heading', { name: /Что появилось раньше/ }).waitFor({ timeout: 8000 })
+  await student.getByRole('heading', { level: 2, name: /Что появилось раньше/ }).waitFor({ timeout: 8000 })
   await teacher.getByText('Этап 3 из 8').waitFor({ timeout: 8000 })
   step('presenter PageDown on the projector: stage 3 for the projector, the student and the board')
 
