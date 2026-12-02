@@ -18,6 +18,7 @@ import { LessonPreview } from './teacher/LessonPreview'
 import { SessionBoard } from './teacher/SessionBoard'
 import { Projector } from './teacher/Projector'
 import { Achievements } from './student/Achievements'
+import { MobileMarks } from './teacher/MobileMarks'
 import { Reports } from './teacher/Reports'
 import { TeacherHome } from './teacher/TeacherHome'
 
@@ -279,6 +280,7 @@ export default function App() {
         <Route path="/teacher/session/:sid/projector" element={<Projector />} />
         <Route path="/teacher/lessons/:id/print" element={<PrintView />} />
         <Route path="/teacher/reports" element={<Reports />} />
+        <Route path="/m/:sid" element={<MobileMarks />} />
         <Route path="/teacher/ksp" element={<KspProfiles />} />
         <Route path="/teacher/course" element={<CourseOverview />} />
         <Route path="/teacher/course/:grade" element={<CourseGradeView />} />

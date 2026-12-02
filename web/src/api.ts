@@ -16,6 +16,12 @@ export type Progress = {
   xp: number; level: number; from: number; to: number; into: number; span: number; helps: number
   badges: { code: string; kind: string; at: string }[]; catalog: { code: string; kind: string }[]
 }
+export type MobileData = {
+  session: { id: number; class_name: string; topic?: T2; closed: boolean }
+  stages: { id: string; title: T2; offline: boolean; tasks: string[] }[]
+  tasks: Record<string, { id: string; question?: T2; points: number; items: { text: T2; points: number }[] }>
+  students: { id: number; name: string; absent: boolean; ticks: Record<string, boolean[]> }[]
+}
 export type StudentItem = { id: number; full_name: string; has_pin: boolean }
 export type StudentSession = { id: number; full_name: string; class_id: number; class_name: string; grade: number; xp: number }
 
@@ -307,6 +313,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ student_id, task_id, ticks, pin }),
     }),
+  mobile: (sid: number, pin: string) => req<MobileData>(`/api/sessions/${sid}/mobile?pin=${encodeURIComponent(pin)}`),
   setMark: (sid: number, student_id: number, mark: number | null) =>
     req(`/api/sessions/${sid}/mark`, { method: 'POST', body: JSON.stringify({ student_id, mark }) }),
   progress: (sid: number, student_id: number, stage: number) =>

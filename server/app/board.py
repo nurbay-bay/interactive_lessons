@@ -119,6 +119,36 @@ def board(sid: int, db: Session = Depends(get_session)):
     }
 
 
+@router.get("/{sid}/mobile")
+def mobile(sid: int, pin: str, db: Session = Depends(get_session)):
+    """Teacher's phone (QR on the board): who to mark and what to tick, for tasks without a machine check.
+    Protected by the lesson PIN; the unplugged stages come first."""
+    s, lesson, cls, students, attempts, presence, overrides = _ctx(db, sid)
+    if pin != s.teacher_pin:
+        raise HTTPException(403, "wrong_pin")
+    data = lesson.data
+    hw = homework_tasks(data)
+    tasks = data.get("tasks", {})
+    manual = {tid for tid, t in tasks.items() if t["type"] not in MACHINE_CHECKED and tid not in hw}
+    stages = []
+    for st in data.get("stages", []):
+        ids = [i for i in st.get("items", []) if i in manual]
+        if ids:
+            stages.append({"id": st["id"], "title": st["title"], "offline": bool(st.get("offline")), "tasks": ids})
+    stages.sort(key=lambda x: not x["offline"])  # stable: lesson order inside each group
+    absent = set(s.absent_ids or [])
+    return {
+        "session": {"id": s.id, "class_name": f"{cls.grade}{cls.letter}", "topic": data["meta"].get("topic"), "closed": s.closed},
+        "stages": stages,
+        "tasks": {tid: {"id": tid, "question": tasks[tid].get("question"), "points": tasks[tid].get("points", 0),
+                        "items": tasks[tid].get("checklist") or tasks[tid].get("rubric") or []} for tid in manual},
+        "students": [{"id": st.id, "name": st.full_name, "absent": st.id in absent,
+                      "ticks": {tid: attempts[st.id][tid].descriptor_scores.get("ticks") for tid in manual
+                                if tid in attempts[st.id] and attempts[st.id][tid].checked_by == "teacher"}}
+                     for st in students],
+    }
+
+
 class AbsentIn(BaseModel):
     student_ids: list[int]
     absent: bool

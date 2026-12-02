@@ -60,3 +60,20 @@ def test_board_review_absent_mark_report():
 
         csv = client.get(f"/api/sessions/{sid}/report.csv")
         assert csv.status_code == 200 and csv.text.startswith("﻿ФИО;")
+
+
+def test_mobile_marks():
+    """The teacher's phone: PIN-protected list of manual tasks; a tick saved there shows up again."""
+    with TestClient(app) as client:
+        sid, (a, *_rest) = _setup(client)
+        pin = client.get(f"/api/sessions/{sid}/board").json()["session"]["pin"]
+        wrong = "0000" if pin != "0000" else "1111"
+        assert client.get(f"/api/sessions/{sid}/mobile", params={"pin": wrong}).status_code == 403
+        m = client.get(f"/api/sessions/{sid}/mobile", params={"pin": pin}).json()
+        assert "t_prac" in m["tasks"] and any("t_prac" in st["tasks"] for st in m["stages"])
+        assert "t2" not in m["tasks"]  # machine-checked tasks are not marked by hand
+        n = len(m["tasks"]["t_prac"]["items"])
+        r = client.post(f"/api/sessions/{sid}/review", json={"student_id": a, "task_id": "t_prac", "ticks": [True] + [False] * (n - 1), "pin": pin})
+        assert r.status_code == 200
+        m = client.get(f"/api/sessions/{sid}/mobile", params={"pin": pin}).json()
+        assert next(s for s in m["students"] if s["id"] == a)["ticks"]["t_prac"][0] is True

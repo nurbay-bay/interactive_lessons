@@ -8,6 +8,7 @@ import { LessonControl } from './LessonControl'
 import { openProjector } from './controlApi'
 import { ResultsUpload } from './ResultsReceive'
 import { HomeworkTab } from './HomeworkTab'
+import qrcode from 'qrcode-generator'
 
 const POLL_MS = 3000
 const LIGHT = { green: '🟢', yellow: '🟡', red: '🔴' } as Record<string, string>
@@ -57,6 +58,7 @@ export function SessionBoard() {
         <button onClick={() => nav(`/teacher/session/${sid}/print`)} title={t('pr.hintBoard')}>
           🖨️ {t('pr.title')}
         </button>
+        <PhoneMarks sid={sid} pin={board.session.pin} />
         <span className="pill" title={t('b.pinHint')}>
           🔑 PIN: <b>{board.session.pin}</b>
         </span>
@@ -421,5 +423,34 @@ function ReportView({ sid, lang }: { sid: number; lang: Lang }) {
         </table>
       </div>
     </div>
+  )
+}
+
+/** QR for the teacher's phone: the link carries the lesson PIN, so scanning it opens the marking list at once. */
+function PhoneMarks({ sid, pin }: { sid: number; pin: string }) {
+  const { t } = useTranslation()
+  const [qr, setQr] = useState<{ svg: string; url: string } | null>(null)
+  async function show() {
+    const site = await api.siteUrl(window.location.origin).catch(() => ({ url: window.location.origin }))
+    const url = `${site.url}/m/${sid}?pin=${pin}`
+    const code = qrcode(0, 'M')
+    code.addData(url)
+    code.make()
+    setQr({ svg: code.createSvgTag({ cellSize: 6, margin: 4, scalable: true }), url })
+  }
+  return (
+    <>
+      <button onClick={show}>📱 {t('mk.open')}</button>
+      {qr && (
+        <div className="modal-bg" onClick={() => setQr(null)}>
+          <div className="card modal" onClick={(e) => e.stopPropagation()} style={{ textAlign: 'center' }}>
+            <h3 style={{ marginTop: 0 }}>📱 {t('mk.title')}</h3>
+            <div style={{ width: 280, maxWidth: '100%', margin: '0 auto' }} dangerouslySetInnerHTML={{ __html: qr.svg }} />
+            <p className="muted">{t('mk.hint')}</p>
+            <code style={{ wordBreak: 'break-all' }}>{qr.url}</code>
+          </div>
+        </div>
+      )}
+    </>
   )
 }
