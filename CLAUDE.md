@@ -1,0 +1,39 @@
+# BilimAll — контекст для Claude
+
+Платформа интерактивных уроков информатики 1–11 кл. (Казахстан, RU+KZ). Учитель не программист: код пишет Claude,
+учитель запускает `start.bat` и проверяет. Общение — по-русски.
+
+## Где что
+- План и все решения интервью: `docs/plan.md` (этапы M0–M8, отметки «готово»). Отложенное: `docs/backlog.md`.
+- Контракт урока с ИИ: `docs/lesson-format.md`, промпты `docs/prompts/`, эталоны `docs/examples/`.
+- План четверти: `docs/quarter-plan-format.md`.
+- Сервер `server/app/` (FastAPI + SQLModel): `sessions.py` (урок ученика, проверка), `board.py` (панель учителя, отчёт),
+  `course.py` + `importers/` (КТП/КТЖ → карта курса, «Отличия от КТП»), `ksp.py` (профили КСП), `tools.py` (проверка Python).
+- Сайт `web/src/`: `lesson/` (конвертер, валидатор, оценки, план, промпты), `student/` (плеер), `teacher/`, `ksp/` (экспорт КСП в Word),
+  `tools/<инструмент>/` — каждый инструмент изолирован (`tools/python/`: Pyodide в Web Worker, общий `py/harness.py`
+  для браузера и серверной проверки через `web/scripts/python-check.mjs`; `tools/excel/`: движок формул `engine.ts` +
+  `check.ts` без DOM — сервер запускает их через `node --experimental-strip-types web/scripts/tool-check.mjs`,
+  поэтому внутри них импорты с расширением `.ts`; `tools/html/`: `check.ts` на htmlparser2 + css-select + свой каскад CSS,
+  тот же путь проверки).
+- Офлайн (M4): `server/app/offline.py` (скрытый ключ проверки в `/play`, тот же xorshift в `web/src/lesson/offline.ts`), очередь ответов
+  и снимок урока в localStorage, `student/offlineCheck.ts` (проверка тестов и инструментов без сервера), `/api/sessions/{sid}/sync`.
+  ZIP/файл/QR: `server/app/packs.py` (сборка `web/dist` + `pack/serve.ps1`, приём `/api/results/import`), `student/PackPages.tsx`,
+  `student/ResultsExport.tsx`, `teacher/ResultsReceive.tsx`; подпись HMAC — `lesson/sign.ts` ↔ `offline.py`. Ответы с `uid` применяются один раз.
+- «Просмотр как ученик»: `teacher/LessonPreview.tsx` + `Player` с `preview` → `/api/preview/*` в `sessions.py` (ничего не сохраняется).
+
+## Правила
+- Ученик никогда не получает правильных ответов онлайн: `server/app/student_view.py`; проверяет сервер.
+- Любое исправление официального КТП — только как «отличие» с причиной, которое учитель может отклонить.
+- Все тексты интерфейса в `web/src/i18n.ts` на RU и KZ.
+- Новые поля моделей — только со значением по умолчанию (самодельная миграция в `server/app/db.py`).
+- `start.bat` — только латиница (cmd ломает UTF-8 в .bat).
+- База: `%LOCALAPPDATA%\BilimAll\bilimall.db` (вне OneDrive).
+- **Git: после каждого завершённого шага (проверки прошли) — коммит в `main`** с понятным русским сообщением
+  (что сделано). Перед коммитом `git status`: не добавлять базу, `.env`, `settings.local.json`, `node_modules`, `web/public/pyodide/`.
+  Без `push` (удалённого репозитория нет) и без переписывания истории (`--amend`, `reset --hard`, `rebase`), если учитель не попросит.
+
+## Проверка перед сдачей
+- `cd server && set PYTHONPATH=. && .venv\Scripts\python -m pytest -q`
+- `cd web && npx vitest run && npm run build && npx eslint src`
+- Браузерный сценарий (Python, Excel, просмотр, HTML) в установленном Chrome: поднять API и Vite на тестовых портах с отдельной БД
+  (`BILIMALL_DB=...`, `BILIMALL_API=http://127.0.0.1:8010 npx vite --port 5190`), затем `BASE=http://localhost:5190 npm run e2e`.

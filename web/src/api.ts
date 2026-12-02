@@ -1,0 +1,237 @@
+export type ClassItem = { id: number; name: string; grade: number }
+export type StudentItem = { id: number; full_name: string; has_pin: boolean }
+export type StudentSession = { id: number; full_name: string; class_id: number; class_name: string; grade: number; xp: number }
+
+async function req<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init })
+  if (!res.ok) throw Object.assign(new Error(res.statusText), { status: res.status })
+  return res.json()
+}
+
+export type LessonListItem = {
+  id: number
+  title: string
+  grade: number
+  quarter: number
+  number: number
+  topic: { ru: string; kz: string }
+  created_at: string
+  quarter_plan_id: number | null
+  plan_row: number | null
+}
+export type LessonFull = LessonListItem & { source_md: string; data: unknown }
+
+export type SessionItem = {
+  id: number
+  lesson_id: number
+  class_id: number
+  class_name: string
+  topic: { ru: string; kz: string }
+  started_at: string
+  closed: boolean
+}
+export type AttemptOut = {
+  answer: unknown
+  points: number
+  max: number
+  status: 'auto' | 'pending' | 'teacher' | 'interactive'
+  tries: number
+  explain?: { ru: string; kz: string } | null
+  correct?: unknown
+  ticks?: boolean[] | null
+  // tool tasks (Python)
+  checks?: { ok: boolean; points: number; max: number; reason?: string; expected?: string; got?: unknown }[] | null
+  last_points?: number | null
+  attempts_left?: number | null
+  /** checked on the student's computer while the server was unreachable; not yet confirmed */
+  offline?: boolean
+}
+export type PlayData = {
+  session_id: number
+  closed: boolean
+  lesson: unknown
+  attempts: Record<string, AttemptOut>
+  offline_key?: import('./lesson/offline').KeyBox
+  sign_key?: string
+}
+export type ImportOut = {
+  session_id: number
+  student: string
+  class_name: string
+  topic: { ru: string; kz: string }
+  accepted: number
+  duplicates: number
+  skipped: number
+  points: number
+  max: number
+  mark: number
+  preliminary: boolean
+}
+export type SyncOut = { results: { task_id: string; ok: boolean; error?: string }[]; attempts: Record<string, AttemptOut>; closed: boolean }
+export type ResultOut = {
+  points: number
+  max: number
+  mark: number
+  preliminary: boolean
+  pending_tasks: string[]
+  star_points: number
+  descriptors: {
+    id: string
+    objective: string
+    text: { ru: string; kz: string }
+    points: number
+    max: number
+    level: 'high' | 'mid' | 'low'
+    recommendation: { ru: string; kz: string } | null
+  }[]
+}
+
+type T2 = { ru: string; kz: string }
+export type BoardTask = {
+  id: string
+  type: string
+  level: string
+  graded: boolean
+  points: number
+  question: T2
+  manual: boolean
+  items: { text: T2; points: number; expected?: T2; descriptor?: string }[]
+  fields: T2[]
+}
+export type BoardStudent = {
+  id: number
+  name: string
+  absent: boolean
+  joined: boolean
+  online: boolean
+  stage: number | null
+  attempts: Record<string, { points: number; max: number; status: string; answer: unknown; ticks?: boolean[] | null; offline?: boolean }>
+  result: { points: number; max: number; mark: number; preliminary: boolean; descriptors: Record<string, number>; levels: Record<string, string> }
+  journal: number | 'н'
+  manual: boolean
+  reflection: { light?: string; text?: string } | null
+}
+export type Board = {
+  session: { id: number; class_name: string; closed: boolean; pin: string; started_at: string; topic: T2 }
+  stages: { id: string; title: T2 }[]
+  tasks: BoardTask[]
+  descriptors: { id: string; text: T2; points: number; objective: string }[]
+  students: BoardStudent[]
+  not_joined: number[]
+}
+export type Report = {
+  session: { class_name: string; topic: T2; date: string }
+  present: number
+  absent: number
+  avg_mark: number | null
+  descriptors: { id: string; text: T2; objective: string; max: number; avg: number; high: number; mid: number; low: number; low_students: string[] }[]
+  hardest_tasks: { id: string; question: T2; done: number; avg_pct: number }[]
+  need_help: { name: string; low: string[] }[]
+  reflection: { lights: Record<string, number>; phrases: { name: string; text: string }[] }
+  journal: { name: string; mark: number | 'н'; points: number; max: number; preliminary: boolean; manual: boolean }[]
+}
+
+export type CourseGrade = { grade: number; quarters: Record<string, number>; deviations: number; decisions_open: number }
+export type Deviation = {
+  id: string
+  grade: number
+  quarter: number | null
+  n: number | null
+  field: string
+  original: unknown
+  corrected: unknown
+  reason: string
+  kind: 'fix' | 'decision' | 'note'
+  accepted: boolean
+  reviewed?: boolean
+  revertible: boolean
+  alt?: { code: string }[]
+}
+export type GradeMap = {
+  grade: number
+  year: string
+  data: { grade: number; quarters: Record<string, import('./lesson/plan').KtpLesson[]> }
+  deviations: Deviation[]
+}
+export type PlanRow = { id: number; quarter: number; variant: 'normal' | 'light'; approved: boolean; source_md: string; data: import('./lesson/plan').QuarterPlan }
+
+export type KspProfilesOut = { profiles: import('./ksp/profile').KspProfile[]; school_name: string; teacher_name: string }
+
+export const api = {
+  kspProfiles: () => req<KspProfilesOut>('/api/ksp/profiles'),
+  saveKspProfiles: (profiles: import('./ksp/profile').KspProfile[]) =>
+    req<{ ok: boolean }>('/api/ksp/profiles', { method: 'PUT', body: JSON.stringify({ profiles }) }),
+  course: () => req<CourseGrade[]>('/api/course'),
+  courseImportLocal: () => req<{ grades: unknown[] }>('/api/course/import-local', { method: 'POST' }),
+  courseImport: async (ru: File, kz: File) => {
+    const fd = new FormData()
+    fd.append('ru', ru)
+    fd.append('kz', kz)
+    const res = await fetch('/api/course/import', { method: 'POST', body: fd })
+    if (!res.ok) throw Object.assign(new Error(await res.text()), { status: res.status })
+    return res.json()
+  },
+  gradeMap: (grade: number) => req<GradeMap>(`/api/course/${grade}`),
+  decide: (grade: number, devId: string, accepted: boolean) =>
+    req(`/api/course/${grade}/deviations/${devId}`, { method: 'POST', body: JSON.stringify({ accepted }) }),
+  plans: (grade: number) => req<PlanRow[]>(`/api/course/${grade}/plans`),
+  savePlan: (grade: number, quarter: number, variant: string, source_md: string, data: unknown) =>
+    req<PlanRow>(`/api/course/${grade}/plans`, { method: 'POST', body: JSON.stringify({ quarter, variant, source_md, data }) }),
+  approvePlan: (id: number) => req(`/api/course/plans/${id}/approve`, { method: 'POST' }),
+  deletePlan: (id: number) => req(`/api/course/plans/${id}`, { method: 'DELETE' }),
+  board: (sid: number) => req<Board>(`/api/sessions/${sid}/board`),
+  report: (sid: number) => req<Report>(`/api/sessions/${sid}/report`),
+  setAbsent: (sid: number, student_ids: number[], absent: boolean) =>
+    req(`/api/sessions/${sid}/absent`, { method: 'POST', body: JSON.stringify({ student_ids, absent }) }),
+  review: (sid: number, student_id: number, task_id: string, ticks: boolean[], pin: string) =>
+    req<{ points: number; max: number }>(`/api/sessions/${sid}/review`, {
+      method: 'POST',
+      body: JSON.stringify({ student_id, task_id, ticks, pin }),
+    }),
+  setMark: (sid: number, student_id: number, mark: number | null) =>
+    req(`/api/sessions/${sid}/mark`, { method: 'POST', body: JSON.stringify({ student_id, mark }) }),
+  progress: (sid: number, student_id: number, stage: number) =>
+    req(`/api/sessions/${sid}/progress`, { method: 'POST', body: JSON.stringify({ student_id, stage }) }),
+  startSession: (lesson_id: number, class_id: number) =>
+    req<SessionItem>('/api/sessions', { method: 'POST', body: JSON.stringify({ lesson_id, class_id }) }),
+  sessions: (class_id?: number) => req<SessionItem[]>(`/api/sessions${class_id ? `?class_id=${class_id}` : ''}`),
+  closeSession: (sid: number) => req<{ ok: boolean }>(`/api/sessions/${sid}/close`, { method: 'POST' }),
+  play: (sid: number, student_id: number) => req<PlayData>(`/api/sessions/${sid}/play?student_id=${student_id}`),
+  answer: (sid: number, student_id: number, task_id: string, answer: unknown) =>
+    req<AttemptOut>(`/api/sessions/${sid}/answer`, { method: 'POST', body: JSON.stringify({ student_id, task_id, answer }) }),
+  interactive: (sid: number, student_id: number, item_id: string, value: unknown) =>
+    req<{ ok: boolean }>(`/api/sessions/${sid}/interactive`, { method: 'POST', body: JSON.stringify({ student_id, item_id, value }) }),
+  sync: (sid: number, student_id: number, items: import('./lesson/offline').QueueItem[], stage?: number) =>
+    req<SyncOut>(`/api/sessions/${sid}/sync`, { method: 'POST', body: JSON.stringify({ student_id, items, stage }) }),
+  importResults: (body: { file?: unknown; qr?: string }) =>
+    req<ImportOut>('/api/results/import', { method: 'POST', body: JSON.stringify(body) }),
+  result: (sid: number, student_id: number) => req<ResultOut>(`/api/sessions/${sid}/result?student_id=${student_id}`),
+  // teacher preview: nothing is stored, the browser keeps the lesson and the answers
+  previewPlay: (data: unknown) => req<PlayData>('/api/preview/play', { method: 'POST', body: JSON.stringify({ data }) }),
+  previewAnswer: (data: unknown, task_id: string, answer: unknown, best: number, tries: number) =>
+    req<AttemptOut>('/api/preview/answer', { method: 'POST', body: JSON.stringify({ data, task_id, answer, best, tries }) }),
+  previewResult: (data: unknown, attempts: Record<string, AttemptOut>) =>
+    req<ResultOut>('/api/preview/result', {
+      method: 'POST',
+      body: JSON.stringify({
+        data,
+        attempts: Object.fromEntries(Object.entries(attempts).map(([k, a]) => [k, { points: a.points, status: a.status, ticks: a.ticks }])),
+      }),
+    }),
+  lessons: () => req<LessonListItem[]>('/api/lessons'),
+  lesson: (id: number) => req<LessonFull>(`/api/lessons/${id}`),
+  saveLesson: (source_md: string, data: unknown, id?: number, link?: { quarter_plan_id: number; plan_row: number }) =>
+    req<LessonListItem>(id ? `/api/lessons/${id}` : '/api/lessons', {
+      method: id ? 'PUT' : 'POST',
+      body: JSON.stringify({ source_md, data, ...link }),
+    }),
+  classes: () => req<ClassItem[]>('/api/classes'),
+  students: (classId: number) => req<StudentItem[]>(`/api/classes/${classId}/students`),
+  login: (student_id: number, pin?: string) =>
+    req<StudentSession>('/api/student/login', { method: 'POST', body: JSON.stringify({ student_id, pin }) }),
+}
+
+/** Age UI mode from grade: 1–4 junior, 5–9 middle, 10–11 senior. */
+export function ageMode(grade: number): 'junior' | 'middle' | 'senior' {
+  return grade <= 4 ? 'junior' : grade <= 9 ? 'middle' : 'senior'
+}

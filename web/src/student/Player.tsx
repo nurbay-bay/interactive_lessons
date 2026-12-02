@@ -1,0 +1,512 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { ageMode, api, type AttemptOut, type ResultOut, type StudentSession } from '../api'
+import {
+  deobfuscate,
+  isOfflineError,
+  offlineRefusal,
+  offlineResult,
+  queueItem,
+  readQueue,
+  readSnapshot,
+  writeQueue,
+  writeSnapshot,
+  type KeyBox,
+  type OfflineKey,
+  type QueueItem,
+  type TaskLike,
+} from '../lesson/offline'
+import { checkOffline } from './offlineCheck'
+import { ResultsExport } from './ResultsExport'
+import { makeResultFile } from './resultFile'
+import { readStudent } from './session'
+import { Bilgek } from '../Bilgek'
+import type { Interactive, L10n, Lang, Lesson } from '../lesson/types'
+import { Markdown } from './Markdown'
+import { TaskView, type StudentTask } from './TaskView'
+
+type StudentLesson = Omit<Lesson, 'tasks'> & { tasks: Record<string, StudentTask> }
+const PREVIEW_STUDENT = { id: 0, name: '', grade: 0, class_id: 0, class_name: '' } as unknown as StudentSession
+type Panel = 'glossary' | 'notes' | 'criteria' | null
+
+/** Lesson from a ZIP (flash drive / home): no server at all, answers go back as a file or QR. */
+export type PackSource = { sid: number; lesson: unknown; key: KeyBox; signKey: string; qrBase: string }
+
+/**
+ * The lesson player. `preview`: the teacher sees the lesson exactly as a student does
+ * (same answer-free view, same server checks), but nothing is stored anywhere.
+ * `pack`: the lesson runs from a ZIP without any server (M4).
+ */
+export function Player({ preview, pack }: { preview?: { data: Lesson; key: string }; pack?: PackSource } = {}) {
+  const { t, i18n } = useTranslation()
+  const lang: Lang = i18n.language === 'kz' ? 'kz' : 'ru'
+  const tx = (v?: L10n) => v?.[lang] ?? ''
+  const nav = useNavigate()
+  const params = useParams()
+  const sid = pack ? pack.sid : Number(params.sid)
+  const student = preview ? PREVIEW_STUDENT : readStudent()
+  const [lesson, setLesson] = useState<StudentLesson | null>(null)
+  const [attempts, setAttempts] = useState<Record<string, AttemptOut>>({})
+  const [closed, setClosed] = useState(false)
+  const [stage, setStage] = useState(0)
+  const [panel, setPanel] = useState<Panel>(null)
+  const [result, setResult] = useState<ResultOut | null>(null)
+  const [error, setError] = useState('')
+  // offline mode (M4): checking key, unsent answers, "server unreachable" flag
+  const studentId = preview ? undefined : student?.id
+  const [keyBox, setKeyBox] = useState<KeyBox | null>(null)
+  const offlineKey = useMemo(() => {
+    try {
+      return keyBox ? deobfuscate<OfflineKey>(keyBox) : null
+    } catch {
+      return null
+    }
+  }, [keyBox])
+  const [queue, setQueueState] = useState<QueueItem[]>(() => (studentId ? readQueue(sid, studentId) : []))
+  const [netDown, setNetDown] = useState(false)
+  const [synced, setSynced] = useState(false)
+  const [signKey, setSignKey] = useState(pack?.signKey ?? '')
+  const syncing = useRef(false)
+  const setQueue = (fn: (q: QueueItem[]) => QueueItem[]) =>
+    setQueueState((q) => {
+      const next = fn(q)
+      if (studentId) writeQueue(sid, studentId, next)
+      return next
+    })
+
+  useEffect(() => {
+    if (!student) return
+    document.documentElement.setAttribute('data-age', ageMode(preview ? preview.data.meta.grade : student.grade))
+    if (pack) {
+      setLesson(pack.lesson as StudentLesson)
+      setAttempts(readSnapshot(sid, student.id)?.attempts ?? {})
+      setKeyBox(pack.key)
+      return
+    }
+    if (preview) {
+      api.previewPlay(preview.data).then((d) => setLesson(d.lesson as StudentLesson)).catch(() => setError(t('serverDown')))
+      return
+    }
+    api
+      .play(sid, student.id)
+      .then((d) => {
+        // answers given offline and not yet sent stay as checked on this computer
+        const local = readSnapshot(sid, student.id)?.attempts ?? {}
+        const queued = new Set(readQueue(sid, student.id).map((x) => x.task_id))
+        const keep = Object.fromEntries(Object.entries(local).filter(([id]) => queued.has(id)))
+        setLesson(d.lesson as StudentLesson)
+        setAttempts({ ...d.attempts, ...keep })
+        setClosed(d.closed)
+        setKeyBox(d.offline_key ?? null)
+        setSignKey(d.sign_key ?? '')
+      })
+      .catch((e) => {
+        const snap = isOfflineError(e) ? readSnapshot(sid, student.id) : null
+        if (!snap) return setError(t('serverDown'))
+        setLesson(snap.lesson as StudentLesson)
+        setAttempts(snap.attempts)
+        setClosed(snap.closed)
+        setKeyBox(snap.key)
+        setSignKey(snap.sign ?? '')
+        setNetDown(true)
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sid])
+
+  // snapshot: the lesson keeps working after a reload even if the teacher's server is down
+  useEffect(() => {
+    if (studentId && lesson) writeSnapshot(sid, studentId, { lesson, key: keyBox, attempts, closed, sign: signKey })
+  }, [sid, studentId, lesson, keyBox, attempts, closed, signKey])
+
+  // heartbeat: the teacher's board shows who is online and on which stage
+  useEffect(() => {
+    if (!studentId || !lesson || pack) return
+    const ping = () =>
+      api.progress(sid, studentId, stage).then(
+        () => setNetDown(false),
+        (e) => isOfflineError(e) && setNetDown(true),
+      )
+    ping()
+    const timer = setInterval(ping, 20000)
+    return () => clearInterval(timer)
+  }, [sid, studentId, stage, lesson, pack])
+
+  // send answers given offline as soon as the server answers again
+  const flush = useCallback(async () => {
+    if (!studentId || syncing.current) return
+    const items = readQueue(sid, studentId)
+    if (!items.length) return
+    syncing.current = true
+    try {
+      const r = await api.sync(sid, studentId, items, stage)
+      setQueue((q) => q.slice(items.length))
+      setAttempts((prev) => {
+        const still = new Set(readQueue(sid, studentId).map((x) => x.task_id))
+        const keep = Object.fromEntries(Object.entries(prev).filter(([id]) => still.has(id)))
+        return { ...prev, ...r.attempts, ...keep }
+      })
+      setClosed(r.closed)
+      setNetDown(false)
+      setSynced(true)
+    } catch (e) {
+      if (isOfflineError(e)) setNetDown(true)
+    } finally {
+      syncing.current = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sid, studentId, stage])
+  useEffect(() => {
+    if (!queue.length || pack) return
+    const timer = setInterval(flush, 10000)
+    window.addEventListener('online', flush)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('online', flush)
+    }
+  }, [queue.length, flush, pack])
+
+  const showResult = useCallback(() => {
+    if (!student || !lesson) return
+    const local = () => setResult(offlineResult(lesson.descriptors, lesson.tasks as unknown as Record<string, TaskLike>, attempts))
+    if (preview) api.previewResult(preview.data, attempts).then(setResult)
+    else if (pack || queue.length) local()
+    else api.result(sid, student.id).then(setResult, local)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sid, attempts, lesson, queue.length])
+
+  if (!student) return <Navigate to="/login" />
+  if (error) return <div className="page error">{error}</div>
+  if (!lesson) return <div className="page">…</div>
+
+  const stages = lesson.stages
+  const onResult = stage === stages.length
+  const cur = stages[stage]
+  const stageDone = (i: number) =>
+    stages[i].items.filter((id) => lesson.tasks[id]).every((id) => attempts[id]) && stages[i].items.some((id) => lesson.tasks[id])
+
+  async function teacherCheck(taskId: string, ticks: boolean[], pin: string) {
+    await api.review(sid, student!.id, taskId, ticks, pin)
+    const d = await api.play(sid, student!.id)
+    setAttempts(d.attempts)
+  }
+
+  async function submit(taskId: string, answer: unknown) {
+    // while older answers wait to be sent, new ones queue behind them (the server applies them in order)
+    if (pack || (!preview && queue.length)) return submitOffline(taskId, answer)
+    try {
+      const prev = attempts[taskId]
+      const a = preview
+        ? await api.previewAnswer(preview.data, taskId, answer, prev?.points ?? 0, prev?.tries ?? 0)
+        : await api.answer(sid, student!.id, taskId, answer)
+      setAttempts((prev) => ({ ...prev, [taskId]: a }))
+    } catch (e) {
+      if (!preview && isOfflineError(e)) return submitOffline(taskId, answer)
+      setError((e as { status?: number }).status === 409 ? t('p.closedOrDone') : t('serverDown'))
+    }
+  }
+
+  /** No connection: check on this computer with the key, remember the answer, send it later. */
+  async function submitOffline(taskId: string, answer: unknown) {
+    const task = lesson!.tasks[taskId] as unknown as TaskLike
+    const prev = attempts[taskId]
+    if (offlineRefusal(task, prev)) return setError(t('p.closedOrDone'))
+    try {
+      const a = await checkOffline(task, offlineKey?.[taskId], answer, prev)
+      setAttempts((p) => ({ ...p, [taskId]: a }))
+      setQueue((q) => [...q, queueItem('answer', taskId, answer)])
+      if (!pack) setNetDown(true)
+      setSynced(false)
+    } catch {
+      setError(t('serverDown'))
+    }
+  }
+  const go = (i: number) => {
+    setStage(i)
+    if (i === stages.length) showResult()
+    window.scrollTo({ top: 0 })
+  }
+
+  const storageKey = (id: string) => (preview ? `bilimall:preview:${preview.key}:${id}` : `bilimall:${sid}:${student.id}:${id}`)
+  function resetPreview() {
+    if (!preview) return
+    try {
+      for (const k of Object.keys(localStorage)) if (k.startsWith(`bilimall:preview:${preview.key}:`)) localStorage.removeItem(k)
+    } catch {
+      /* storage unavailable */
+    }
+    window.location.reload()
+  }
+  const saveInteractive = (id: string, v: unknown) => {
+    if (preview) return Promise.resolve({ ok: true })
+    const later = () => {
+      setQueue((q) => [...q, queueItem('interactive', id, v)])
+      if (!pack) setNetDown(true)
+      return { ok: true }
+    }
+    if (pack || queue.length) return Promise.resolve(later())
+    return api.interactive(sid, student.id, id, v).catch((e) => {
+      if (isOfflineError(e)) return later()
+      throw e
+    })
+  }
+
+  return (
+    <>
+    {preview && (
+      <div className="preview-bar">
+        <span>👁 {t('pv.banner')}</span>
+        <span style={{ flex: 1 }} />
+        <button onClick={resetPreview}>↺ {t('pv.reset')}</button>
+        <button onClick={() => nav(-1)}>✕ {t('pv.close')}</button>
+      </div>
+    )}
+    <div className="player">
+      <aside className="stages">
+        <div className="lesson-title">{tx(lesson.meta.topic)}</div>
+        {stages.map((s, i) => (
+          <button key={s.id} className={`stage-btn ${i === stage ? 'cur' : ''}`} onClick={() => go(i)}>
+            <span className="num">{stageDone(i) ? '✅' : i + 1}</span>
+            <span>{tx(s.title)}</span>
+          </button>
+        ))}
+        <button className={`stage-btn ${onResult ? 'cur' : ''}`} onClick={() => go(stages.length)}>
+          <span className="num">🏁</span>
+          <span>{t('p.results')}</span>
+        </button>
+      </aside>
+
+      <main className="stage-main">
+        {closed && <div className="card warn">{t('p.closed')}</div>}
+        {pack && <div className="card ok-note" role="status">🎒 {t('p.packBanner')}</div>}
+        {!preview && !pack && (netDown || queue.length > 0) && (
+          <div className="card warn" role="status">
+            📴 {t('p.offlineBanner')}
+            {queue.length > 0 && <b> {t('p.offlineQueued', { n: queue.length })}</b>}
+            {queue.length > 0 && signKey && <div className="muted">{t('p.offlineHandIn')}</div>}
+          </div>
+        )}
+        {(pack ? onResult : !preview && queue.length > 0 && signKey) && (
+          <ResultsExport
+            make={() => makeResultFile(sid, student.id, queue, signKey, stage)}
+            fileName={`BilimAll ${student.full_name} ${sid}.json`}
+            qrBase={pack ? pack.qrBase : window.location.origin}
+            count={queue.length}
+          />
+        )}
+        {!preview && synced && !netDown && queue.length === 0 && <div className="card ok-note" role="status">✅ {t('p.synced')}</div>}
+        {!onResult && cur && (
+          <>
+            <h2 style={{ marginTop: 0 }}>
+              {cur.offline && '✋ '}
+              {tx(cur.title)}
+            </h2>
+            {cur.students && <p className="muted">{tx(cur.students)}</p>}
+            {cur.content && (
+              <div className="card">
+                <Markdown text={tx(cur.content)} />
+              </div>
+            )}
+            {cur.notes && (
+              <div className="card notes">
+                <Markdown text={tx(cur.notes)} />
+              </div>
+            )}
+            {cur.items.map((id) =>
+              lesson.tasks[id] ? (
+                <TaskView
+                  key={id}
+                  task={lesson.tasks[id]}
+                  attempt={attempts[id]}
+                  lang={lang}
+                  disabled={closed}
+                  onSubmit={(a) => submit(id, a)}
+                  onTeacherCheck={preview || pack ? undefined : (ticks, pin) => teacherCheck(id, ticks, pin)}
+                  storageKey={storageKey(id)}
+                />
+              ) : lesson.interactives[id] ? (
+                <InteractiveCard key={id} item={lesson.interactives[id]} lang={lang} onSave={(v) => saveInteractive(id, v)} saved={attempts[id]?.answer} />
+              ) : null,
+            )}
+            {stage === stages.length - 1 && lesson.differentiation && lesson.differentiation.star.length > 0 && (
+              <StarBlock lesson={lesson} attempts={attempts} lang={lang} closed={closed} submit={submit} storageKey={storageKey} />
+            )}
+          </>
+        )}
+        {onResult && <ResultView result={result} lesson={lesson} lang={lang} offline={!!pack || (!preview && queue.length > 0)} />}
+
+        <div className="stage-nav">
+          <button disabled={stage === 0} onClick={() => go(stage - 1)}>
+            ◀ {t('back')}
+          </button>
+          <span style={{ flex: 1 }} />
+          {!onResult && (
+            <button className="primary" onClick={() => go(stage + 1)}>
+              {stage === stages.length - 1 ? t('p.results') : t('p.next')} ▶
+            </button>
+          )}
+          {onResult && <button onClick={() => (preview ? nav(-1) : nav(pack ? '/pack' : '/student'))}>{preview ? t('pv.close') : t('p.toLessons')}</button>}
+        </div>
+      </main>
+
+      <aside className={`side ${panel ? 'open' : ''}`}>
+        <div className="side-tabs">
+          {(['glossary', 'notes', 'criteria'] as const).map((p) => (
+            <button key={p} className={panel === p ? 'on' : ''} onClick={() => setPanel(panel === p ? null : p)} title={t(`p.${p}`)}>
+              {{ glossary: '📖', notes: '✍️', criteria: '🎯' }[p]}
+              <span className="side-label"> {t(`p.${p}`)}</span>
+            </button>
+          ))}
+        </div>
+        {panel === 'glossary' && (
+          <div className="side-body">
+            {lesson.glossary.map((g, i) => (
+              <div key={i} className="gloss">
+                <b>{tx(g.term)}</b>
+                <span className="muted">
+                  {' '}
+                  · {lang === 'ru' ? g.term.kz : g.term.ru}
+                  {g.term.en ? ` · ${g.term.en}` : ''}
+                </span>
+                <div>{tx(g.def)}</div>
+              </div>
+            ))}
+          </div>
+        )}
+        {panel === 'notes' && (
+          <div className="side-body">
+            {stages.filter((s) => s.notes).map((s) => (
+              <div key={s.id}>
+                <Markdown text={tx(s.notes)} />
+              </div>
+            ))}
+            <button onClick={() => window.print()}>🖨️ {t('p.print')}</button>
+          </div>
+        )}
+        {panel === 'criteria' && (
+          <div className="side-body">
+            {lesson.descriptors.map((d) => (
+              <div key={d.id} className="gloss">
+                <b>{d.points} {t('p.pts')}</b> — {tx(d.text)}
+              </div>
+            ))}
+          </div>
+        )}
+      </aside>
+    </div>
+    </>
+  )
+}
+
+function StarBlock(props: {
+  lesson: StudentLesson
+  attempts: Record<string, AttemptOut>
+  lang: Lang
+  closed: boolean
+  submit: (id: string, a: unknown) => Promise<void>
+  storageKey: (id: string) => string
+}) {
+  const { t } = useTranslation()
+  const { lesson, attempts, lang, closed, submit, storageKey } = props
+  return (
+    <details className="card star-block">
+      <summary>★ {t('p.starTasks')}</summary>
+      {lesson.differentiation!.star.map((id) =>
+        lesson.tasks[id] ? (
+          <TaskView key={id} task={lesson.tasks[id]} attempt={attempts[id]} lang={lang} disabled={closed} onSubmit={(a) => submit(id, a)} storageKey={storageKey(id)} />
+        ) : null,
+      )}
+    </details>
+  )
+}
+
+function InteractiveCard({ item, lang, onSave, saved }: { item: Interactive; lang: Lang; onSave: (v: unknown) => Promise<unknown>; saved?: unknown }) {
+  const { t } = useTranslation()
+  const tx = (v?: L10n) => v?.[lang] ?? ''
+  const [value, setValue] = useState<Record<string, string>>((saved as Record<string, string>) ?? {})
+  const [done, setDone] = useState(!!saved)
+  const p = item.params as Record<string, L10n | undefined>
+
+  if (item.template === 'traffic_light') {
+    const lights = [
+      ['green', '🟢', p.green ?? { ru: 'Всё понятно', kz: 'Бәрі түсінікті' }],
+      ['yellow', '🟡', p.yellow ?? { ru: 'Есть вопросы', kz: 'Сұрақтарым бар' }],
+      ['red', '🔴', p.red ?? { ru: 'Нужна помощь', kz: 'Көмек керек' }],
+    ] as const
+    return (
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>{tx(item.title)}</h3>
+        <div style={{ display: 'grid', gap: 8 }}>
+          {lights.map(([k, icon, label]) => (
+            <button key={k} className={value.light === k ? 'primary' : ''} onClick={() => setValue({ ...value, light: k })} style={{ textAlign: 'left' }}>
+              {icon} {tx(label)}
+            </button>
+          ))}
+        </div>
+        {p.finish_sentence && (
+          <label style={{ display: 'block', marginTop: 10 }}>
+            {tx(p.finish_sentence)}
+            <textarea className="answer-box small" value={value.text ?? ''} onChange={(e) => setValue({ ...value, text: e.target.value })} />
+          </label>
+        )}
+        <div className="task-foot">
+          <span style={{ flex: 1 }}>{done && `✅ ${t('p.saved')}`}</span>
+          <button className="primary" disabled={!value.light} onClick={() => onSave(value).then(() => setDone(true))}>
+            {t('p.send')}
+          </button>
+        </div>
+      </div>
+    )
+  }
+  const offline = ['physminute', 'eye_gym', 'neuro_gym'].includes(item.template)
+  return (
+    <div className="card interactive-stub">
+      <Bilgek size={48} />
+      <div>
+        <b>{tx(item.title)}</b>
+        {item.minutes ? <span className="muted"> · {item.minutes} {t('t.min')}</span> : null}
+        <div className="muted">{offline ? t('p.offlineActivity') : t('p.interactiveSoon', { name: item.template })}</div>
+      </div>
+    </div>
+  )
+}
+
+function ResultView({ result, lesson, lang, offline }: { result: ResultOut | null; lesson: StudentLesson; lang: Lang; offline?: boolean }) {
+  const { t } = useTranslation()
+  const tx = (v?: L10n | null) => v?.[lang] ?? ''
+  if (!result) return <div className="card">…</div>
+  const levelIcon = { high: '🟢', mid: '🟡', low: '🔴' }
+  return (
+    <>
+      <div className="card result-head">
+        <Bilgek size={72} />
+        <div>
+          <div className="big-mark">{result.mark}</div>
+          <div>
+            {result.points} / {result.max} {t('p.pts')}
+            {result.star_points > 0 && ` · ★ +${result.star_points}`}
+          </div>
+          {offline ? <div className="muted">📴 {t('p.offlineResult')}</div> : result.preliminary && <div className="muted">⏳ {t('p.preliminary')}</div>}
+        </div>
+      </div>
+      {result.descriptors.map((d) => (
+        <div key={d.id} className="card">
+          <div style={{ display: 'flex', gap: 8 }}>
+            <span>{levelIcon[d.level]}</span>
+            <span style={{ flex: 1 }}>{tx(d.text)}</span>
+            <b>
+              {d.points}/{d.max}
+            </b>
+          </div>
+          {d.recommendation && <div className="hint-box">💡 {tx(d.recommendation)}</div>}
+        </div>
+      ))}
+      {lesson.homework && (
+        <div className="card">
+          <h3 style={{ marginTop: 0 }}>🏠 {tx(lesson.homework.title)}</h3>
+          <Markdown text={tx(lesson.homework.text)} />
+        </div>
+      )}
+    </>
+  )
+}

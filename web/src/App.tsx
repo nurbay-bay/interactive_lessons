@@ -1,0 +1,232 @@
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { ageMode, api, type ClassItem, type SessionItem, type StudentItem } from './api'
+import { Bilgek } from './Bilgek'
+import { setLang } from './i18n'
+import { Player } from './student/Player'
+import { PackLogin, PackPlay } from './student/PackPages'
+import { ResultsReceivePage } from './teacher/ResultsReceive'
+import { readStudent } from './student/session'
+import { CourseGradeView, CourseOverview } from './teacher/CourseMap'
+import { KspProfiles } from './teacher/KspProfiles'
+import { LessonImport } from './teacher/LessonImport'
+import { LessonPreview } from './teacher/LessonPreview'
+import { SessionBoard } from './teacher/SessionBoard'
+import { TeacherHome } from './teacher/TeacherHome'
+
+type Theme = 'auto' | 'light' | 'dark' | 'projector'
+
+function TopBar() {
+  const { t, i18n } = useTranslation()
+  const [theme, setTheme] = useState<Theme>(() => {
+    try {
+      return (localStorage.getItem('theme') as Theme) || 'auto'
+    } catch {
+      return 'auto'
+    }
+  })
+  useEffect(() => {
+    const root = document.documentElement
+    if (theme === 'auto') root.removeAttribute('data-theme')
+    else root.setAttribute('data-theme', theme)
+    try {
+      localStorage.setItem('theme', theme)
+    } catch {
+      /* ignore */
+    }
+  }, [theme])
+  const cycle: Theme[] = ['auto', 'light', 'dark', 'projector']
+  const icon = { auto: '🌓', light: '☀️', dark: '🌙', projector: '📽️' }[theme]
+  return (
+    <header className="topbar">
+      <Link to="/" className="logo" style={{ textDecoration: 'none' }}>
+        Bilim<span>All</span>
+      </Link>
+      <div className="spacer" />
+      <div className="seg" role="group" aria-label="language">
+        {(['ru', 'kz'] as const).map((l) => (
+          <button key={l} className={i18n.language === l ? 'on' : ''} onClick={() => setLang(l)}>
+            {l.toUpperCase()}
+          </button>
+        ))}
+      </div>
+      <button title={t('theme')} onClick={() => setTheme(cycle[(cycle.indexOf(theme) + 1) % cycle.length])}>
+        {icon}
+      </button>
+    </header>
+  )
+}
+
+function Home() {
+  const { t } = useTranslation()
+  return (
+    <div className="page">
+      <div className="bilgek" style={{ marginBottom: 24 }}>
+        <Bilgek size={96} />
+        <div>
+          <h1 style={{ margin: 0 }}>{t('appName')}</h1>
+          <p style={{ margin: 0, color: 'var(--muted)' }}>{t('tagline')}</p>
+        </div>
+      </div>
+      <div className="grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
+        <Link to="/login">
+          <button className="primary big-choice" style={{ width: '100%' }}>🎒 {t('iAmStudent')}</button>
+        </Link>
+        <Link to="/teacher">
+          <button className="big-choice" style={{ width: '100%' }}>🧑‍🏫 {t('iAmTeacher')}</button>
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+function StudentLogin() {
+  const { t } = useTranslation()
+  const nav = useNavigate()
+  const [classes, setClasses] = useState<ClassItem[] | null>(null)
+  const [cls, setCls] = useState<ClassItem | null>(null)
+  const [students, setStudents] = useState<StudentItem[]>([])
+  const [who, setWho] = useState<StudentItem | null>(null)
+  const [pin, setPin] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    api.classes().then(setClasses).catch(() => setError(t('serverDown')))
+  }, [t])
+  useEffect(() => {
+    if (cls) {
+      document.documentElement.setAttribute('data-age', ageMode(cls.grade))
+      api.students(cls.id).then(setStudents)
+    }
+  }, [cls])
+
+  async function doLogin(s: StudentItem, p?: string) {
+    try {
+      const session = await api.login(s.id, p)
+      sessionStorage.setItem('student', JSON.stringify(session))
+      nav('/student')
+    } catch (e) {
+      setError((e as { status?: number }).status === 401 ? t('wrongPin') : t('serverDown'))
+    }
+  }
+
+  return (
+    <div className="page">
+      {error && <p className="error">{error}</p>}
+      {!cls && (
+        <>
+          <h2>{t('chooseClass')}</h2>
+          <div className="grid">
+            {classes?.map((c) => (
+              <button key={c.id} className="big-choice" onClick={() => setCls(c)}>
+                {c.name}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {cls && !who && (
+        <>
+          <button onClick={() => setCls(null)}>← {t('back')}</button>
+          <h2>
+            {cls.name} · {t('chooseName')}
+          </h2>
+          <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
+            {students.map((s) => (
+              <button key={s.id} onClick={() => (s.has_pin ? setWho(s) : doLogin(s))}>
+                {s.full_name} {s.has_pin ? '🔒' : ''}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {cls && who && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            doLogin(who, pin)
+          }}
+          style={{ display: 'grid', gap: 12, maxWidth: 320 }}
+        >
+          <button type="button" onClick={() => { setWho(null); setPin(''); setError('') }}>← {t('back')}</button>
+          <h2 style={{ margin: 0 }}>{who.full_name}</h2>
+          <label>{t('enterPin')}</label>
+          <input inputMode="numeric" maxLength={4} autoFocus value={pin} onChange={(e) => setPin(e.target.value)} />
+          <button className="primary" type="submit">{t('login')}</button>
+        </form>
+      )}
+    </div>
+  )
+}
+
+function StudentHome() {
+  const { t, i18n } = useTranslation()
+  const nav = useNavigate()
+  const s = readStudent()
+  const [sessions, setSessions] = useState<SessionItem[] | null>(null)
+  const sid = s?.id
+  const classId = s?.class_id
+  const grade = s?.grade
+  useEffect(() => {
+    if (!sid) return
+    document.documentElement.setAttribute('data-age', ageMode(grade!))
+    const load = () => api.sessions(classId).then(setSessions).catch(() => setSessions([]))
+    load()
+    const timer = setInterval(load, 10000) // the teacher may start a lesson any moment
+    return () => clearInterval(timer)
+  }, [sid, classId, grade])
+  if (!s || !s.class_id) return <Navigate to="/login" />
+  return (
+    <div className="page">
+      <div className="card bilgek">
+        <Bilgek size={s.grade <= 6 ? 96 : 48} />
+        <div>
+          <h2 style={{ margin: 0 }}>{t('hello', { name: s.full_name.split(' ')[1] ?? s.full_name })}</h2>
+          <p style={{ margin: 0 }}>
+            {s.class_name} · ⭐ {s.xp} XP
+          </p>
+          <p style={{ margin: '8px 0 0', color: 'var(--muted)' }}>{sessions?.length ? t('p.pickLesson') : t('bilgekHello')}</p>
+        </div>
+      </div>
+      <div style={{ display: 'grid', gap: 10, marginTop: 16 }}>
+        {sessions?.map((x) => (
+          <Link key={x.id} to={`/play/${x.id}`}>
+            <button className="primary big-choice" style={{ width: '100%', textAlign: 'left' }}>
+              ▶ {x.topic?.[i18n.language === 'kz' ? 'kz' : 'ru']}
+            </button>
+          </Link>
+        ))}
+      </div>
+      <p>
+        <button onClick={() => { sessionStorage.removeItem('student'); nav('/') }}>{t('logout')}</button>
+      </p>
+    </div>
+  )
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <TopBar />
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<StudentLogin />} />
+        <Route path="/student" element={<StudentHome />} />
+        <Route path="/play/:sid" element={<Player />} />
+        <Route path="/pack" element={<PackLogin />} />
+        <Route path="/pack/play" element={<PackPlay />} />
+        <Route path="/r" element={<ResultsReceivePage />} />
+        <Route path="/teacher" element={<TeacherHome />} />
+        <Route path="/teacher/import" element={<LessonImport />} />
+        <Route path="/teacher/lessons/:id" element={<LessonImport />} />
+        <Route path="/teacher/lessons/:id/preview" element={<LessonPreview />} />
+        <Route path="/teacher/preview" element={<LessonPreview />} />
+        <Route path="/teacher/session/:sid" element={<SessionBoard />} />
+        <Route path="/teacher/ksp" element={<KspProfiles />} />
+        <Route path="/teacher/course" element={<CourseOverview />} />
+        <Route path="/teacher/course/:grade" element={<CourseGradeView />} />
+      </Routes>
+    </BrowserRouter>
+  )
+}
