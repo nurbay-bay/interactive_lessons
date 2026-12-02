@@ -20,6 +20,7 @@ import {
 import { checkOffline } from './offlineCheck'
 import { clockOffset, stageOpen, type Control } from '../lesson/control'
 import { AttentionOverlay, TimerPill } from './ClassControl'
+import { MyGroupBar } from '../teacher/Groups'
 import { InteractiveView } from '../interactives/InteractiveView'
 import { HealthOverlay } from '../interactives/Health'
 import { GameOverlay, type GameApi } from '../interactives/Games'
@@ -355,6 +356,7 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
             <TimerPill timer={control.timer} offset={offset} />
           </div>
         )}
+        {control?.group && <MyGroupBar group={control.group} lang={lang} />}
         {pack && <div className="card ok-note" role="status">🎒 {t('p.packBanner')}</div>}
         {!preview && !pack && (netDown || queue.length > 0) && (
           <div className="card warn" role="status">

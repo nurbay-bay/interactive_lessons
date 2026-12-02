@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from .classroom import HEALTH, control_out, reflection_of
+from .groups import teacher_view
 from .games import GAMES
 from .db import get_session
 from .grading import AUTO_TYPES, MACHINE_CHECKED, homework_tasks
@@ -111,6 +112,7 @@ def board(sid: int, db: Session = Depends(get_session)):
                               for i in x.get("items", []) if inter.get(i, {}).get("template") in GAMES]}
                    for x in data.get("stages", [])],
         "control": control_out(s, data),
+        "groups": teacher_view(db, s),
         "tasks": tasks,
         "descriptors": [{"id": d["id"], "text": d["text"], "points": d["points"], "objective": d["objective"]}
                         for d in data.get("descriptors", [])],

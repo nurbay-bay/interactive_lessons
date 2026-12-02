@@ -79,7 +79,7 @@ export function LessonControl({ sid, board, lang, onChange }: { sid: number; boa
         <span style={{ flex: 1 }} />
         <span className="muted">{t('cl.show')}:</span>
         <div className="seg">
-          {(['stage', 'live', 'glossary'] as const).map((v) => (
+          {(['stage', 'live', 'glossary', 'groups'] as const).map((v) => (
             <button key={v} className={c.show === v ? 'on' : ''} onClick={() => send({ show: v })}>
               {t(`cl.show_${v}`)}
             </button>

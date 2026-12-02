@@ -31,7 +31,7 @@ from .student_view import student_lesson
 router = APIRouter(prefix="/api/sessions")
 ONLINE = timedelta(seconds=60)
 MODES = ("self", "teacher_led")
-SHOWS = ("stage", "live", "glossary")
+SHOWS = ("stage", "live", "glossary", "groups")
 MAX_TIMER = 3 * 60 * 60
 HEALTH = ("physminute", "eye_gym", "neuro_gym")
 # self-assessment interactives: their saved value has «light» (green/yellow/red) and/or «text» (web/src/interactives)
@@ -108,6 +108,10 @@ def live(sid: int, student_id: Optional[int] = None, db: Session = Depends(get_s
     out.pop("pick")
     out.pop("show")
     g = out["game"]
+    if student_id is not None:
+        from .groups import student_view  # groups imports this module
+
+        out["group"] = student_view(s, student_id, db)
     if g and student_id is not None:
         a = _game_attempt(db, sid, student_id, g["id"])
         v = (a.answer.get("value") if a else None) or {}
@@ -302,8 +306,11 @@ def projector_live(sid: int, db: Session = Depends(get_session)):
         ref = reflection_of(data, {a.task_id: a for a in attempts if a.student_id == st.id})
         if ref and ref.get("light"):
             lights[ref["light"]] = lights.get(ref["light"], 0) + 1
+    from .groups import teacher_view
+
     return {
         "control": control_out(s, data),
+        "groups": teacher_view(db, s),
         "total": len(students),
         "present": len(present),
         "joined": sum(1 for st in present if st.id in presence),

@@ -445,3 +445,11 @@ button.mini { min-height: 28px; padding: 0 8px; }
 .rp-table th, .rp-table td { border: 1px solid var(--border); padding: 4px 8px; white-space: nowrap; }
 .rp-c { text-align: center; }
 button.link { background: none; border: 0; padding: 0; color: var(--brand); text-decoration: underline; cursor: pointer; font: inherit; }
+
+/* groups and roles (M5) */
+.grp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-top: 8px; }
+.grp-grid.big { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); font-size: 1.15em; }
+.grp-card { border: 1px solid var(--border, #d0d7de); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.grp-card.loose { border-style: dashed; }
+.grp-member { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.my-group summary { cursor: pointer; }

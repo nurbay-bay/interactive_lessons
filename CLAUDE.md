@@ -36,6 +36,7 @@
   оценка; файлы в `uploads/` рядом с базой), `grading.homework_tasks` — задания ДЗ не входят в баллы урока. «Догони урок» —
   `sessions.is_catchup` (урок закрыт и ученик в `absent_ids`): ответы принимаются, «н» остаётся (`mark_present` не снимает её после закрытия).
   Сайт: `student/HomeworkPage.tsx` (`/hw/<sid>`), списки на странице ученика (`/api/students/{id}/todo`), `teacher/HomeworkTab.tsx`.
+- Группы и роли (M5): `server/app/groups.py` (`control["groups"]`: состав и круг ротации; ученик в `/live` видит только свою группу), `teacher/Groups.tsx` (панель учителя, проектор `show=groups`, плашка ученика). Совместные редакторы и взаимооценка по WebSocket строятся поверх.
 - «Просмотр как ученик»: `teacher/LessonPreview.tsx` + `Player` с `preview` → `/api/preview/*` в `sessions.py` (ничего не сохраняется).
 
 ## Правила

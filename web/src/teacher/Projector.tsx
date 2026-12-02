@@ -12,6 +12,7 @@ import type { L10n, Lang, Lesson } from '../lesson/types'
 import { Markdown } from '../student/Markdown'
 import type { StudentTask } from '../student/TaskView'
 import { sendControl } from './controlApi'
+import { GroupsBoard } from './Groups'
 import { isGame, isHealth } from '../interactives/catalog'
 import { ProjectorGame } from '../interactives/ProjectorGame'
 import { HealthRun } from '../interactives/Health'
@@ -180,6 +181,8 @@ export function Projector() {
           <HealthRun key={running.at} item={lesson.interactives[running.id]} lang={lang} startedAt={Date.parse(running.at)} offset={offset} big />
         ) : c.show === 'live' ? (
           <LiveView lesson={lesson} live={live} lang={lang} />
+        ) : c.show === 'groups' ? (
+          <GroupsBoard groups={live.groups} lang={lang} />
         ) : c.show === 'glossary' ? (
           <GlossaryView lesson={lesson} lang={lang} />
         ) : (
@@ -212,7 +215,7 @@ export function Projector() {
           </button>
           <button onClick={() => send({ pick: true })}>🎲 {t('cl.pick')}</button>
           <div className="seg">
-            {(['stage', 'live', 'glossary'] as const).map((v) => (
+            {(['stage', 'live', 'glossary', 'groups'] as const).map((v) => (
               <button key={v} className={c.show === v ? 'on' : ''} onClick={() => send({ show: v })}>
                 {t(`cl.show_${v}`)}
               </button>

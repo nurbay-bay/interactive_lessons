@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api, type Board, type BoardStudent, type BoardTask, type Report } from '../api'
 import type { Lang } from '../lesson/types'
 import { CopyButton } from './CopyButton'
+import { GroupsPanel } from './Groups'
 import { LessonControl } from './LessonControl'
 import { openProjector } from './controlApi'
 import { ResultsUpload } from './ResultsReceive'
@@ -87,6 +88,7 @@ export function SessionBoard() {
       {tab === 'live' && (
         <>
           <LessonControl sid={sid} board={board} lang={lang} onChange={load} />
+          {!board.session.closed && <GroupsPanel sid={sid} groups={board.groups} lang={lang} onChange={load} />}
           {notJoined.length > 0 && (
             <div className="card warn-card">
               {t('b.notJoined')}: <b>{notJoined.map((s) => s.name).join(', ')}</b>{' '}

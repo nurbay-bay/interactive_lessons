@@ -143,6 +143,7 @@ export type Board = {
   session: { id: number; lesson_id: number; class_name: string; closed: boolean; pin: string; started_at: string; topic: T2 }
   stages: { id: string; title: T2; minutes: number; teacher?: T2 | null; offline: boolean; health: { id: string; title: T2; template: string }[]; games: { id: string; title: T2; template: string }[] }[]
   control: import('./lesson/control').Control
+  groups: import('./lesson/control').GroupsView | null
   tasks: BoardTask[]
   descriptors: { id: string; text: T2; points: number; objective: string }[]
   students: BoardStudent[]
@@ -202,6 +203,7 @@ export type ProjectorData = {
 }
 export type ProjectorLive = {
   control: import('./lesson/control').Control
+  groups: import('./lesson/control').GroupsView | null
   total: number
   present: number
   joined: number
@@ -219,7 +221,7 @@ export type ControlIn = {
   stage?: number
   move?: number
   locked?: boolean
-  show?: 'stage' | 'live' | 'glossary'
+  show?: 'stage' | 'live' | 'glossary' | 'groups'
   timer?: 'start' | 'pause' | 'resume' | 'stop' | 'add'
   seconds?: number
   pick?: boolean
@@ -303,6 +305,8 @@ export const api = {
     req<GameCheck>('/api/preview/game', { method: 'POST', body: JSON.stringify({ data, item_id, q, answer }) }),
   control: (sid: number, body: ControlIn) =>
     req<import('./lesson/control').Control>(`/api/sessions/${sid}/control`, { method: 'POST', body: JSON.stringify(body) }),
+  groups: (sid: number, body: import('./lesson/control').GroupsIn) =>
+    req<import('./lesson/control').GroupsView | null>(`/api/sessions/${sid}/groups`, { method: 'POST', body: JSON.stringify(body) }),
   projector: (sid: number) => req<ProjectorData>(`/api/sessions/${sid}/projector`),
   projectorLive: (sid: number) => req<ProjectorLive>(`/api/sessions/${sid}/projector/live`),
   report: (sid: number) => req<Report>(`/api/sessions/${sid}/report`),

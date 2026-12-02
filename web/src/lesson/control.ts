@@ -12,14 +12,21 @@ export type Control = {
   closed: boolean
   now: string
   pick?: { id: number; name: string; n: number } | null
-  show?: 'stage' | 'live' | 'glossary'
+  show?: 'stage' | 'live' | 'glossary' | 'groups'
   /** a health interactive the teacher started on every screen */
   run?: { id: string; at: string } | null
   /** a warm-up game the class plays together (server: games.py) */
   game?: GameState | null
+  /** only in the student's own /live: their group, mates and role (server: groups.py) */
+  group?: MyGroup | null
   /** only in the student's own /live: their score and, after «show the answer», their result */
   me?: { score: number; answered: boolean; last?: GameReveal & { ok: boolean; frac: number; pts: number } }
 }
+export type GroupMember = { id: number; name: string; role: { ru: string; kz: string } | null }
+export type MyGroup = { id: number; members: GroupMember[]; me: GroupMember }
+/** What the teacher and the projector see: every group, and the students who are in none. */
+export type GroupsView = { round: number; roles: { ru: string; kz: string }[]; list: { id: number; members: GroupMember[] }[]; loose: { id: number; name: string }[] }
+export type GroupsIn = { action: 'random' | 'balanced' | 'manual' | 'move' | 'rotate' | 'clear'; size?: number; groups?: number[][]; student_id?: number; to?: number | null }
 export type GameState = { id: string; q: number; count: number; phase: 'question' | 'reveal' | 'end'; at: string; seconds: number; board: boolean }
 /** What a checked game answer shows: the solution (choice indices / order / pairs / text) or, for a crossword, which words are right. */
 export type GameReveal = { correct?: unknown; explain?: { ru: string; kz: string } | null; words_ok?: boolean[] }
