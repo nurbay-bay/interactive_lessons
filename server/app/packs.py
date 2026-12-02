@@ -132,6 +132,12 @@ BAT = "@echo off\r\nrem BilimAll offline lesson. Keep this file ASCII-only.\r\nc
       "powershell -NoProfile -ExecutionPolicy Bypass -File \"%~dp0serve.ps1\"\r\n"
 
 
+@router.get("/site-url")
+def site_url(request: Request, site: Optional[str] = None):
+    """This site's address on the school network (printed QR codes point here)."""
+    return {"url": teacher_url(site, request)}
+
+
 @router.get("/sessions/{sid}/pack.zip")
 def pack_zip(sid: int, request: Request, site: Optional[str] = None, db: Session = Depends(get_session)):
     s = db.get(LessonSession, sid)

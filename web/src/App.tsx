@@ -7,6 +7,7 @@ import { setLang } from './i18n'
 import { Player } from './student/Player'
 import { PackLogin, PackPlay } from './student/PackPages'
 import { ResultsReceivePage } from './teacher/ResultsReceive'
+import { PrintView } from './print/PrintView'
 import { readStudent } from './student/session'
 import { CourseGradeView, CourseOverview } from './teacher/CourseMap'
 import { KspProfiles } from './teacher/KspProfiles'
@@ -105,7 +106,9 @@ function StudentLogin() {
     try {
       const session = await api.login(s.id, p)
       sessionStorage.setItem('student', JSON.stringify(session))
-      nav('/student')
+      // came from a printed QR code (a lesson stage): go back there
+      const next = new URLSearchParams(window.location.search).get('next')
+      nav(next && next.startsWith('/play/') ? next : '/student')
     } catch (e) {
       setError((e as { status?: number }).status === 401 ? t('wrongPin') : t('serverDown'))
     }
@@ -223,6 +226,8 @@ export default function App() {
         <Route path="/teacher/lessons/:id/preview" element={<LessonPreview />} />
         <Route path="/teacher/preview" element={<LessonPreview />} />
         <Route path="/teacher/session/:sid" element={<SessionBoard />} />
+        <Route path="/teacher/session/:sid/print" element={<PrintView />} />
+        <Route path="/teacher/lessons/:id/print" element={<PrintView />} />
         <Route path="/teacher/ksp" element={<KspProfiles />} />
         <Route path="/teacher/course" element={<CourseOverview />} />
         <Route path="/teacher/course/:grade" element={<CourseGradeView />} />

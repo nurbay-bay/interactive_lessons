@@ -49,7 +49,8 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
   const [lesson, setLesson] = useState<StudentLesson | null>(null)
   const [attempts, setAttempts] = useState<Record<string, AttemptOut>>({})
   const [closed, setClosed] = useState(false)
-  const [stage, setStage] = useState(0)
+  // ?stage=N: a printed QR code opens this stage (print/PrintView.tsx)
+  const [stage, setStage] = useState(() => Math.max(0, Number(new URLSearchParams(window.location.search).get('stage')) || 0))
   const [panel, setPanel] = useState<Panel>(null)
   const [result, setResult] = useState<ResultOut | null>(null)
   const [error, setError] = useState('')
@@ -96,6 +97,7 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
         const queued = new Set(readQueue(sid, student.id).map((x) => x.task_id))
         const keep = Object.fromEntries(Object.entries(local).filter(([id]) => queued.has(id)))
         setLesson(d.lesson as StudentLesson)
+        setStage((s) => Math.min(s, (d.lesson as StudentLesson).stages.length - 1))
         setAttempts({ ...d.attempts, ...keep })
         setClosed(d.closed)
         setKeyBox(d.offline_key ?? null)
@@ -175,7 +177,7 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sid, attempts, lesson, queue.length])
 
-  if (!student) return <Navigate to="/login" />
+  if (!student) return <Navigate to={pack ? '/pack' : `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`} />
   if (error) return <div className="page error">{error}</div>
   if (!lesson) return <div className="page">…</div>
 

@@ -78,6 +78,9 @@ export function TeacherHome() {
             <Link to={`/teacher/lessons/${l.id}/preview`} title={t('pv.hint')}>
               <button>👁 {t('pv.open')}</button>
             </Link>
+            <Link to={`/teacher/lessons/${l.id}/print`}>
+              <button>🖨️ {t('pr.title')}</button>
+            </Link>
             <KspExportButton lessonId={l.id} grade={l.grade} />
             <StartButton classes={classes.filter((c) => c.grade === l.grade)} onStart={(cid) => start(l, cid)} />
           </div>

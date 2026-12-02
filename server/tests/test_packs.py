@@ -89,3 +89,10 @@ def test_import_file_qr_duplicates_and_signature():
         assert client.post("/api/results/import", json={"file": tampered}).status_code == 403
         assert client.post("/api/results/import", json={"file": {"x": 1}}).status_code == 422
         assert client.post("/api/results/import", json={"qr": "!!!"}).status_code == 422
+
+
+def test_site_url_for_printed_qr():
+    with TestClient(app) as client:
+        url = client.get("/api/site-url", params={"site": "http://localhost:5173"}).json()["url"]
+        assert url.startswith("http://") and url.endswith(":5173") and "localhost" not in url
+        assert client.get("/api/site-url", params={"site": "http://192.168.1.5:5173"}).json()["url"] == "http://192.168.1.5:5173"

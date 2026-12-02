@@ -93,7 +93,7 @@ def board(sid: int, db: Session = Depends(get_session)):
         })
     rows = _student_rows(s, lesson, students, attempts, presence, overrides)
     return {
-        "session": {"id": s.id, "class_name": f"{cls.grade}{cls.letter}", "closed": s.closed, "pin": s.teacher_pin,
+        "session": {"id": s.id, "lesson_id": s.lesson_id, "class_name": f"{cls.grade}{cls.letter}", "closed": s.closed, "pin": s.teacher_pin,
                     "started_at": s.started_at.isoformat(), "topic": data["meta"].get("topic")},
         "stages": [{"id": x["id"], "title": x["title"]} for x in data.get("stages", [])],
         "tasks": tasks,

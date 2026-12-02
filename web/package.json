@@ -12,7 +12,7 @@
     "postinstall": "node scripts/copy-pyodide.mjs",
     "predev": "node scripts/copy-pyodide.mjs",
     "prebuild": "node scripts/copy-pyodide.mjs",
-    "e2e": "node e2e/python-flow.mjs && node e2e/excel-flow.mjs && node e2e/preview-flow.mjs && node e2e/html-flow.mjs && node e2e/offline-flow.mjs && node e2e/pack-flow.mjs"
+    "e2e": "node e2e/python-flow.mjs && node e2e/excel-flow.mjs && node e2e/preview-flow.mjs && node e2e/html-flow.mjs && node e2e/offline-flow.mjs && node e2e/pack-flow.mjs && node e2e/print-flow.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",

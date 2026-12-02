@@ -112,7 +112,7 @@ export type BoardStudent = {
   reflection: { light?: string; text?: string } | null
 }
 export type Board = {
-  session: { id: number; class_name: string; closed: boolean; pin: string; started_at: string; topic: T2 }
+  session: { id: number; lesson_id: number; class_name: string; closed: boolean; pin: string; started_at: string; topic: T2 }
   stages: { id: string; title: T2 }[]
   tasks: BoardTask[]
   descriptors: { id: string; text: T2; points: number; objective: string }[]
@@ -203,6 +203,7 @@ export const api = {
     req<{ ok: boolean }>(`/api/sessions/${sid}/interactive`, { method: 'POST', body: JSON.stringify({ student_id, item_id, value }) }),
   sync: (sid: number, student_id: number, items: import('./lesson/offline').QueueItem[], stage?: number) =>
     req<SyncOut>(`/api/sessions/${sid}/sync`, { method: 'POST', body: JSON.stringify({ student_id, items, stage }) }),
+  siteUrl: (site: string) => req<{ url: string }>(`/api/site-url?site=${encodeURIComponent(site)}`),
   importResults: (body: { file?: unknown; qr?: string }) =>
     req<ImportOut>('/api/results/import', { method: 'POST', body: JSON.stringify(body) }),
   result: (sid: number, student_id: number) => req<ResultOut>(`/api/sessions/${sid}/result?student_id=${student_id}`),

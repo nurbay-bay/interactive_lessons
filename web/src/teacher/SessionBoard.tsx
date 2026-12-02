@@ -48,6 +48,9 @@ export function SessionBoard() {
         <h2 style={{ margin: 0, flex: 1 }}>
           {board.session.class_name} · {board.session.topic[lang]}
         </h2>
+        <button onClick={() => nav(`/teacher/session/${sid}/print`)} title={t('pr.hintBoard')}>
+          🖨️ {t('pr.title')}
+        </button>
         <span className="pill" title={t('b.pinHint')}>
           🔑 PIN: <b>{board.session.pin}</b>
         </span>

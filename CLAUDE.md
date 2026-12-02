@@ -19,6 +19,8 @@
   и снимок урока в localStorage, `student/offlineCheck.ts` (проверка тестов и инструментов без сервера), `/api/sessions/{sid}/sync`.
   ZIP/файл/QR: `server/app/packs.py` (сборка `web/dist` + `pack/serve.ps1`, приём `/api/results/import`), `student/PackPages.tsx`,
   `student/ResultsExport.tsx`, `teacher/ResultsReceive.tsx`; подпись HMAC — `lesson/sign.ts` ↔ `offline.py`. Ответы с `uid` применяются один раз.
+- Печать / PDF: `web/src/print/` (`model.ts` — бумажный вид заданий и ключ с одинаковым перемешиванием, `PrintView.tsx` — листы A4,
+  PDF = «Сохранить как PDF» браузера). QR на этап: `/play/<sid>?stage=N`, вход сохраняет `?next=`.
 - «Просмотр как ученик»: `teacher/LessonPreview.tsx` + `Player` с `preview` → `/api/preview/*` в `sessions.py` (ничего не сохраняется).
 
 ## Правила
