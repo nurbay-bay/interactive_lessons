@@ -10,6 +10,7 @@ from .db import get_session, init_db
 from .models import Lesson, SchoolClass, Student, Teacher
 from .seed import seed_demo
 from .board import router as board_router
+from .classroom import router as classroom_router
 from .course import router as course_router
 from .ksp import router as ksp_router
 from .sessions import router as sessions_router
@@ -32,6 +33,7 @@ app.add_middleware(
 )
 app.include_router(sessions_router)
 app.include_router(board_router)
+app.include_router(classroom_router)
 app.include_router(course_router)
 app.include_router(ksp_router)
 app.include_router(packs_router)

@@ -113,7 +113,8 @@ export type BoardStudent = {
 }
 export type Board = {
   session: { id: number; lesson_id: number; class_name: string; closed: boolean; pin: string; started_at: string; topic: T2 }
-  stages: { id: string; title: T2 }[]
+  stages: { id: string; title: T2; minutes: number; teacher?: T2 | null; offline: boolean }[]
+  control: import('./lesson/control').Control
   tasks: BoardTask[]
   descriptors: { id: string; text: T2; points: number; objective: string }[]
   students: BoardStudent[]
@@ -129,6 +130,31 @@ export type Report = {
   need_help: { name: string; low: string[] }[]
   reflection: { lights: Record<string, number>; phrases: { name: string; text: string }[] }
   journal: { name: string; mark: number | 'н'; points: number; max: number; preliminary: boolean; manual: boolean }[]
+}
+
+export type ProjectorData = {
+  session: { id: number; class_name: string; topic: T2; started_at: string; duration: number }
+  lesson: unknown
+}
+export type ProjectorLive = {
+  control: import('./lesson/control').Control
+  total: number
+  present: number
+  joined: number
+  online: number
+  not_joined: string[]
+  on_stage: number[]
+  tasks: Record<string, { done: number; avg_pct: number | null }>
+  lights: Record<string, number>
+}
+export type ControlIn = {
+  mode?: 'self' | 'teacher_led'
+  stage?: number
+  locked?: boolean
+  show?: 'stage' | 'live' | 'glossary'
+  timer?: 'start' | 'pause' | 'resume' | 'stop' | 'add'
+  seconds?: number
+  pick?: boolean
 }
 
 export type CourseGrade = { grade: number; quarters: Record<string, number>; deviations: number; decisions_open: number }
@@ -180,6 +206,12 @@ export const api = {
   approvePlan: (id: number) => req(`/api/course/plans/${id}/approve`, { method: 'POST' }),
   deletePlan: (id: number) => req(`/api/course/plans/${id}`, { method: 'DELETE' }),
   board: (sid: number) => req<Board>(`/api/sessions/${sid}/board`),
+  // M5 teacher-led lesson (server/app/classroom.py)
+  live: (sid: number) => req<import('./lesson/control').Control>(`/api/sessions/${sid}/live`),
+  control: (sid: number, body: ControlIn) =>
+    req<import('./lesson/control').Control>(`/api/sessions/${sid}/control`, { method: 'POST', body: JSON.stringify(body) }),
+  projector: (sid: number) => req<ProjectorData>(`/api/sessions/${sid}/projector`),
+  projectorLive: (sid: number) => req<ProjectorLive>(`/api/sessions/${sid}/projector/live`),
   report: (sid: number) => req<Report>(`/api/sessions/${sid}/report`),
   setAbsent: (sid: number, student_ids: number[], absent: boolean) =>
     req(`/api/sessions/${sid}/absent`, { method: 'POST', body: JSON.stringify({ student_ids, absent }) }),

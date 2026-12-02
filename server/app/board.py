@@ -12,6 +12,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
+from .classroom import control_out
 from .db import get_session
 from .grading import AUTO_TYPES, MACHINE_CHECKED
 from .models import Attempt, Grade, Lesson, LessonSession, SchoolClass, SessionPresence, Student
@@ -95,7 +96,9 @@ def board(sid: int, db: Session = Depends(get_session)):
     return {
         "session": {"id": s.id, "lesson_id": s.lesson_id, "class_name": f"{cls.grade}{cls.letter}", "closed": s.closed, "pin": s.teacher_pin,
                     "started_at": s.started_at.isoformat(), "topic": data["meta"].get("topic")},
-        "stages": [{"id": x["id"], "title": x["title"]} for x in data.get("stages", [])],
+        "stages": [{"id": x["id"], "title": x["title"], "minutes": x.get("minutes", 0), "teacher": x.get("teacher"),
+                    "offline": bool(x.get("offline"))} for x in data.get("stages", [])],
+        "control": control_out(s, data),
         "tasks": tasks,
         "descriptors": [{"id": d["id"], "text": d["text"], "points": d["points"], "objective": d["objective"]}
                         for d in data.get("descriptors", [])],

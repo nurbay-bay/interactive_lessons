@@ -18,6 +18,8 @@ import {
   type TaskLike,
 } from '../lesson/offline'
 import { checkOffline } from './offlineCheck'
+import { clockOffset, stageOpen, type Control } from '../lesson/control'
+import { AttentionOverlay, TimerPill } from './ClassControl'
 import { ResultsExport } from './ResultsExport'
 import { makeResultFile } from './resultFile'
 import { readStudent } from './session'
@@ -168,6 +170,39 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
     }
   }, [queue.length, flush, pack])
 
+  // M5: the teacher may lead the lesson — open stages one by one, cover screens, run a timer
+  const [control, setControl] = useState<Control | null>(null)
+  const [offset, setOffset] = useState(0)
+  const ready = !!lesson
+  const followTeacher = !preview && !pack && !!studentId
+  useEffect(() => {
+    if (!followTeacher || !ready) return
+    let stop = false
+    const poll = () =>
+      api.live(sid).then(
+        (c) => {
+          if (stop) return
+          setOffset(clockOffset(c))
+          setControl(c)
+          if (c.closed) setClosed(true)
+        },
+        // no connection: never leave the student stuck behind a lock
+        () => !stop && setControl(null),
+      )
+    poll()
+    const timer = setInterval(poll, 3000)
+    return () => {
+      stop = true
+      clearInterval(timer)
+    }
+  }, [followTeacher, ready, sid])
+  const ledStage = control?.mode === 'teacher_led' ? control.stage : null
+  useEffect(() => {
+    if (ledStage === null || !ready) return
+    setStage(ledStage) // the teacher opened a stage (or took over the lesson): everyone goes there
+    window.scrollTo({ top: 0 })
+  }, [ledStage, ready])
+
   const showResult = useCallback(() => {
     if (!student || !lesson) return
     const local = () => setResult(offlineResult(lesson.descriptors, lesson.tasks as unknown as Record<string, TaskLike>, attempts))
@@ -267,12 +302,22 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
       <aside className="stages">
         <div className="lesson-title">{tx(lesson.meta.topic)}</div>
         {stages.map((s, i) => (
-          <button key={s.id} className={`stage-btn ${i === stage ? 'cur' : ''}`} onClick={() => go(i)}>
-            <span className="num">{stageDone(i) ? '✅' : i + 1}</span>
+          <button
+            key={s.id}
+            className={`stage-btn ${i === stage ? 'cur' : ''}`}
+            onClick={() => go(i)}
+            disabled={!stageOpen(control, i, stages.length)}
+            title={stageOpen(control, i, stages.length) ? undefined : t('cl.lockedStage')}
+          >
+            <span className="num">{!stageOpen(control, i, stages.length) ? '🔒' : stageDone(i) ? '✅' : i + 1}</span>
             <span>{tx(s.title)}</span>
           </button>
         ))}
-        <button className={`stage-btn ${onResult ? 'cur' : ''}`} onClick={() => go(stages.length)}>
+        <button
+          className={`stage-btn ${onResult ? 'cur' : ''}`}
+          onClick={() => go(stages.length)}
+          disabled={!stageOpen(control, stages.length, stages.length)}
+        >
           <span className="num">🏁</span>
           <span>{t('p.results')}</span>
         </button>
@@ -280,6 +325,13 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
 
       <main className="stage-main">
         {closed && <div className="card warn">{t('p.closed')}</div>}
+        {control && (control.mode === 'teacher_led' || control.timer) && (
+          <div className="led-bar">
+            {control.mode === 'teacher_led' && <span className="muted">🧑‍🏫 {t('cl.led')}</span>}
+            <span style={{ flex: 1 }} />
+            <TimerPill timer={control.timer} offset={offset} />
+          </div>
+        )}
         {pack && <div className="card ok-note" role="status">🎒 {t('p.packBanner')}</div>}
         {!preview && !pack && (netDown || queue.length > 0) && (
           <div className="card warn" role="status">
@@ -342,8 +394,9 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
             ◀ {t('back')}
           </button>
           <span style={{ flex: 1 }} />
+          {!onResult && !stageOpen(control, stage + 1, stages.length) && <span className="muted">🔒 {t('cl.waitTeacher')}</span>}
           {!onResult && (
-            <button className="primary" onClick={() => go(stage + 1)}>
+            <button className="primary" disabled={!stageOpen(control, stage + 1, stages.length)} onClick={() => go(stage + 1)}>
               {stage === stages.length - 1 ? t('p.results') : t('p.next')} ▶
             </button>
           )}
@@ -396,6 +449,7 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
         )}
       </aside>
     </div>
+    {control?.locked && !closed && <AttentionOverlay />}
     </>
   )
 }

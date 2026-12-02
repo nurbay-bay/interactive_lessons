@@ -14,6 +14,7 @@ import { KspProfiles } from './teacher/KspProfiles'
 import { LessonImport } from './teacher/LessonImport'
 import { LessonPreview } from './teacher/LessonPreview'
 import { SessionBoard } from './teacher/SessionBoard'
+import { Projector } from './teacher/Projector'
 import { TeacherHome } from './teacher/TeacherHome'
 
 type Theme = 'auto' | 'light' | 'dark' | 'projector'
@@ -227,6 +228,7 @@ export default function App() {
         <Route path="/teacher/preview" element={<LessonPreview />} />
         <Route path="/teacher/session/:sid" element={<SessionBoard />} />
         <Route path="/teacher/session/:sid/print" element={<PrintView />} />
+        <Route path="/teacher/session/:sid/projector" element={<Projector />} />
         <Route path="/teacher/lessons/:id/print" element={<PrintView />} />
         <Route path="/teacher/ksp" element={<KspProfiles />} />
         <Route path="/teacher/course" element={<CourseOverview />} />

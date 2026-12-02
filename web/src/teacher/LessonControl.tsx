@@ -1,0 +1,97 @@
+/** M5: the teacher leads the lesson from the board — stages, timer, «look at the board», random student,
+ * what the projector shows. The projector page (Projector.tsx) has the same controls on keys. */
+import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { Board, ControlIn } from '../api'
+import { sendControl } from './controlApi'
+import { clockOffset, useServerNow } from '../lesson/control'
+import type { Lang } from '../lesson/types'
+import { Markdown } from '../student/Markdown'
+import { TimerText } from '../student/ClassControl'
+
+export function LessonControl({ sid, board, lang, onChange }: { sid: number; board: Board; lang: Lang; onChange: () => void }) {
+  const { t } = useTranslation()
+  const c = board.control
+  // board.control arrives every few seconds: the offset is taken right when new data comes
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const offset = useMemo(() => clockOffset(c), [c.now])
+  const now = useServerNow(offset, 5000)
+  const [note, setNote] = useState('')
+  const stages = board.stages
+  const cur = stages[c.stage]
+  const elapsed = (now - Date.parse(c.stage_at)) / 60000
+  const over = cur && cur.minutes > 0 && elapsed > cur.minutes
+  const send = async (body: ControlIn) => {
+    const r = await sendControl(sid, body).catch(() => null)
+    setNote(r === 'nobody' ? t('cl.nobody') : r ? '' : t('serverDown'))
+    onChange()
+  }
+  if (board.session.closed) return null
+  const led = c.mode === 'teacher_led'
+  return (
+    <div className="card lesson-control">
+      <div className="lc-row">
+        <div className="seg" title={t('cl.modeHint')}>
+          <button className={!led ? 'on' : ''} onClick={() => send({ mode: 'self' })}>
+            🚶 {t('cl.modeSelf')}
+          </button>
+          <button className={led ? 'on' : ''} onClick={() => send({ mode: 'teacher_led' })}>
+            🧑‍🏫 {t('cl.modeLed')}
+          </button>
+        </div>
+        <button disabled={c.stage === 0} onClick={() => send({ stage: c.stage - 1 })} title={t('cl.prev')} aria-label={t('cl.prev')}>
+          ◀
+        </button>
+        <b className="lc-stage">
+          {t('cl.stageOf', { n: c.stage + 1, m: stages.length })}: {cur?.offline ? '✋ ' : ''}
+          {cur?.title[lang]}
+        </b>
+        <button disabled={c.stage >= stages.length - 1} onClick={() => send({ stage: c.stage + 1 })} title={t('cl.next')} aria-label={t('cl.next')}>
+          ▶
+        </button>
+        <span className={over ? 'error' : 'muted'}>
+          {t('cl.going', { m: Math.max(0, Math.floor(elapsed)) })} / {t('cl.plan', { m: cur?.minutes ?? 0 })}
+        </span>
+      </div>
+      <div className="lc-row">
+        <span className="lc-timer" role="timer">
+          ⏱ {c.timer ? <TimerText timer={c.timer} offset={offset} /> : '—'}
+        </span>
+        {!c.timer && <button onClick={() => send({ timer: 'start' })}>▶ {t('cl.timerStart', { m: cur?.minutes || 5 })}</button>}
+        {c.timer?.ends_at && <button onClick={() => send({ timer: 'pause' })}>⏸ {t('cl.pause')}</button>}
+        {c.timer && !c.timer.ends_at && <button onClick={() => send({ timer: 'resume' })}>▶ {t('cl.resume')}</button>}
+        {c.timer && <button onClick={() => send({ timer: 'add', seconds: 60 })}>+1 {t('cl.min')}</button>}
+        {c.timer && <button onClick={() => send({ timer: 'stop' })} title={t('cl.stop')} aria-label={t('cl.stop')}>⏹</button>}
+        <span className="lc-sep" />
+        <button className={c.locked ? 'primary' : ''} onClick={() => send({ locked: !c.locked })} title={t('cl.attentionHint')}>
+          👀 {c.locked ? t('cl.attentionOff') : t('cl.attentionOn')}
+        </button>
+        <button onClick={() => send({ pick: true })}>🎲 {t('cl.pick')}</button>
+        {c.pick && (
+          <span className="pill">
+            🎯 <b>{c.pick.name}</b>{' '}
+            <button className="tiny" onClick={() => send({ pick: false })} aria-label={t('b.cancel')}>
+              ✕
+            </button>
+          </span>
+        )}
+        <span style={{ flex: 1 }} />
+        <span className="muted">{t('cl.show')}:</span>
+        <div className="seg">
+          {(['stage', 'live', 'glossary'] as const).map((v) => (
+            <button key={v} className={c.show === v ? 'on' : ''} onClick={() => send({ show: v })}>
+              {t(`cl.show_${v}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+      {note && <p className="error" style={{ margin: 0 }}>{note}</p>}
+      {cur?.teacher?.[lang] && (
+        <details className="lc-note">
+          <summary>{t('cl.teacherNote')}</summary>
+          <Markdown text={cur.teacher[lang]} />
+        </details>
+      )}
+    </div>
+  )
+}

@@ -83,6 +83,8 @@ class LessonSession(SQLModel, table=True):
     closed: bool = False
     teacher_pin: str = ""  # 4 digits: fallback confirmation typed on a student's PC
     secret: str = ""  # signs offline result files (per-student keys are derived from it), see offline.py
+    # teacher-led lesson (M5, classroom.py): open stage, timer, «look at the board», random student, projector view
+    control: dict = Field(default_factory=dict, sa_column=Column(JSON))
 
 
 class SessionPresence(SQLModel, table=True):

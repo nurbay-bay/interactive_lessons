@@ -21,6 +21,10 @@
   `student/ResultsExport.tsx`, `teacher/ResultsReceive.tsx`; подпись HMAC — `lesson/sign.ts` ↔ `offline.py`. Ответы с `uid` применяются один раз.
 - Печать / PDF: `web/src/print/` (`model.ts` — бумажный вид заданий и ключ с одинаковым перемешиванием, `PrintView.tsx` — листы A4,
   PDF = «Сохранить как PDF» браузера). QR на этап: `/play/<sid>?stage=N`, вход сохраняет `?next=`.
+- Урок под управлением учителя и проектор (M5): `server/app/classroom.py` (`LessonSession.control`: этап, таймер, «Внимание», случайный ученик;
+  `/live` опрашивают ученики, `/projector` + `/projector/live` — проектор, без ответов и без имён рядом с результатами),
+  `web/src/lesson/control.ts` (таймер по часам сервера, `stageOpen`), `teacher/LessonControl.tsx`, `teacher/Projector.tsx`, `student/ClassControl.tsx`.
+  Присутствие — одна строка на ученика и урок (уникальный индекс, `db.unique_presence`).
 - «Просмотр как ученик»: `teacher/LessonPreview.tsx` + `Player` с `preview` → `/api/preview/*` в `sessions.py` (ничего не сохраняется).
 
 ## Правила

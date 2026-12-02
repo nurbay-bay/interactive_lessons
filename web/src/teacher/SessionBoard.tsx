@@ -4,6 +4,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api, type Board, type BoardStudent, type BoardTask, type Report } from '../api'
 import type { Lang } from '../lesson/types'
 import { CopyButton } from './CopyButton'
+import { LessonControl } from './LessonControl'
+import { openProjector } from './controlApi'
 import { ResultsUpload } from './ResultsReceive'
 
 const POLL_MS = 3000
@@ -48,6 +50,9 @@ export function SessionBoard() {
         <h2 style={{ margin: 0, flex: 1 }}>
           {board.session.class_name} · {board.session.topic[lang]}
         </h2>
+        <button onClick={() => openProjector(sid)} title={t('cl.projectorHint')}>
+          📽️ {t('cl.projector')}
+        </button>
         <button onClick={() => nav(`/teacher/session/${sid}/print`)} title={t('pr.hintBoard')}>
           🖨️ {t('pr.title')}
         </button>
@@ -72,6 +77,7 @@ export function SessionBoard() {
 
       {tab === 'live' && (
         <>
+          <LessonControl sid={sid} board={board} lang={lang} onChange={load} />
           {notJoined.length > 0 && (
             <div className="card warn-card">
               {t('b.notJoined')}: <b>{notJoined.map((s) => s.name).join(', ')}</b>{' '}

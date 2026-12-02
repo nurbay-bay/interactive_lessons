@@ -7,6 +7,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlmodel import Session, select
 
 from .db import get_session
@@ -227,13 +228,15 @@ def progress(sid: int, body: ProgressIn, db: Session = Depends(get_session)):
 
 
 def _presence(db: Session, s: LessonSession, student_id: int) -> SessionPresence:
-    p = db.exec(
-        select(SessionPresence).where(SessionPresence.session_id == s.id, SessionPresence.student_id == student_id)
-    ).first()
+    q = select(SessionPresence).where(SessionPresence.session_id == s.id, SessionPresence.student_id == student_id)
+    p = db.exec(q).first()
     if not p:
-        p = SessionPresence(session_id=s.id, student_id=student_id)
-        db.add(p)
-        db.flush()
+        # two first heartbeats may come at once: the unique index (db.unique_presence) keeps one row,
+        # the other request just reads it. (PostgreSQL later: the same on_conflict_do_nothing from its dialect.)
+        db.exec(sqlite_insert(SessionPresence).values(session_id=s.id, student_id=student_id, stage=0,
+                                                      last_seen=datetime.utcnow(), applied=[])
+                .on_conflict_do_nothing(index_elements=["session_id", "student_id"]))
+        p = db.exec(q).first()
     return p
 
 
