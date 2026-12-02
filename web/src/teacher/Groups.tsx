@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
+import { SharedText } from '../collab/SharedText'
 import type { GroupMember, GroupsIn, GroupsView, MyGroup } from '../lesson/control'
 import type { Lang } from '../lesson/types'
 
@@ -50,6 +51,12 @@ export function GroupsPanel({ sid, groups, lang, onChange }: { sid: number; grou
           {groups.list.map((g) => (
             <div key={g.id} className="grp-card">
               <b>{t('cl.groups.group', { n: g.id })}</b>
+              {g.doc && g.doc.text.trim() && (
+                <details className="grp-doc">
+                  <summary>📝 {t('cl.groups.docLen', { n: g.doc.text.length })}</summary>
+                  <pre>{g.doc.text}</pre>
+                </details>
+              )}
               {g.members.map((m) => (
                 <MemberRow key={m.id} m={m} lang={lang} groups={groups} from={g.id} onMove={(to) => send({ action: 'move', student_id: m.id, to })} />
               ))}
@@ -121,8 +128,9 @@ export function GroupsBoard({ groups, lang }: { groups: GroupsView | null; lang:
 }
 
 /** Student: the group and the role; mates are listed under the pill. */
-export function MyGroupBar({ group, lang }: { group: MyGroup; lang: Lang }) {
+export function MyGroupBar({ group, lang, sid, studentId }: { group: MyGroup; lang: Lang; sid: number; studentId: number }) {
   const { t } = useTranslation()
+  const [doc, setDoc] = useState(false)
   return (
     <details className="card my-group">
       <summary>
@@ -136,6 +144,10 @@ export function MyGroupBar({ group, lang }: { group: MyGroup; lang: Lang }) {
           </div>
         ))}
       </div>
+      <button className="grp-doc-btn" onClick={() => setDoc((v) => !v)}>
+        📝 {doc ? t('cl.groups.docClose') : t('cl.groups.docOpen')}
+      </button>
+      {doc && <SharedText key={`${group.epoch}-${group.id}`} sid={sid} studentId={studentId} gid={group.id} />}
     </details>
   )
 }

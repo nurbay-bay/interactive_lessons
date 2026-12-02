@@ -1,6 +1,8 @@
 """Groups and roles (M5): the teacher splits the class into groups (random / balanced by level / by hand);
 every group member has a role that rotates. Teamwork tools (shared editors, peer review) build on this.
 
+«groups_epoch» (next to it) grows with every new split: shared documents belong to (epoch, group id), so a new split starts
+clean documents and the old texts stay in the database.
 State lives in LessonSession.control["groups"]:
   {"round": n, "roles": [{"ru","kz"}, ...], "list": [{"id": 1, "members": [student ids]}, ...]}
 The role of the member at position i of a group in round r is roles[(i + r) % max(len(members), len(roles))]
@@ -61,7 +63,8 @@ def snake_deal(ids: list[int], size: int) -> list[list[int]]:
 
 def _state(c: dict) -> dict:
     g = c.get("groups") or {}
-    return {"round": int(g.get("round", 0)), "roles": g.get("roles") or ROLES, "list": g.get("list") or []}
+    return {"round": int(g.get("round", 0)), "roles": g.get("roles") or ROLES, "list": g.get("list") or [],
+            "epoch": int(c.get("groups_epoch", 0))}
 
 
 def _who_is_here(db: Session, s: LessonSession) -> list[Student]:
@@ -72,18 +75,25 @@ def _who_is_here(db: Session, s: LessonSession) -> list[Student]:
     return [st for st in students if st.id not in absent and st.id in joined] or [st for st in students if st.id not in absent]
 
 
-def teacher_view(db: Session, s: LessonSession) -> Optional[dict]:
-    """All groups with names and roles; `loose` = students of the class who are in no group."""
+def teacher_view(db: Session, s: LessonSession, docs: bool = False) -> Optional[dict]:
+    """All groups with names and roles; `loose` = students of the class who are in no group.
+    docs=True (the board, not the projector): every group's shared text as it was last saved."""
     st = _state(s.control or {})
     if not st["list"]:
         return None
     names = {x.id: x.full_name for x in db.exec(select(Student).where(Student.class_id == s.class_id)).all()}
     absent = set(s.absent_ids or [])
     placed = {m for g in st["list"] for m in g["members"]}
+    texts = {}
+    if docs:
+        from .collab import saved_texts
+
+        texts = saved_texts(db, s.id, st["epoch"])
     return {
         "round": st["round"],
+        "epoch": st["epoch"],
         "roles": st["roles"],
-        "list": [{"id": g["id"], "members": [
+        "list": [{"id": g["id"], "doc": texts.get(g["id"]), "members": [
             {"id": m, "name": names.get(m, "?"), "role": role_of(st["roles"], len(g["members"]), i, st["round"])}
             for i, m in enumerate(g["members"])]} for g in st["list"]],
         "loose": [{"id": i, "name": n} for i, n in sorted(names.items(), key=lambda x: x[1]) if i not in placed and i not in absent],
@@ -99,7 +109,7 @@ def student_view(s: LessonSession, student_id: int, db: Session) -> Optional[dic
             size = len(g["members"])
             members = [{"id": m, "name": names.get(m, "?"), "role": role_of(st["roles"], size, i, st["round"])}
                        for i, m in enumerate(g["members"])]
-            return {"id": g["id"], "members": members, "me": next(m for m in members if m["id"] == student_id)}
+            return {"id": g["id"], "epoch": st["epoch"], "members": members, "me": next(m for m in members if m["id"] == student_id)}
     return None
 
 
@@ -141,12 +151,14 @@ def set_groups(sid: int, body: GroupsIn, db: Session = Depends(get_session)):
                 order = sorted(here, key=lambda x: (-x.xp, secrets.randbelow(1 << 30)))
                 parts = snake_deal([x.id for x in order], body.size)
             c["groups"] = {"round": 0, "roles": st["roles"], "list": [{"id": i + 1, "members": p} for i, p in enumerate(parts)]}
+            c["groups_epoch"] = st["epoch"] + 1
         elif body.action == "manual":
             parts = [p for p in (body.groups or []) if p]
             flat = [m for p in parts for m in p]
             if not parts or len(set(flat)) != len(flat) or not set(flat) <= everyone:
                 raise HTTPException(422, "bad_groups")
             c["groups"] = {"round": st["round"], "roles": st["roles"], "list": [{"id": i + 1, "members": p} for i, p in enumerate(parts)]}
+            c["groups_epoch"] = st["epoch"] + 1
         else:  # move one student between groups (empty groups disappear; ids stay for the others)
             if body.student_id not in everyone:
                 raise HTTPException(422, "bad_student")

@@ -102,6 +102,17 @@ class SessionPresence(SQLModel, table=True):
     catchup: bool = Field(default=False, sa_column_kwargs={"server_default": "0"})
 
 
+class GroupDoc(SQLModel, table=True):
+    """The last saved text of a group's shared document (collab.py). One row per lesson, split (epoch) and group."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    session_id: int = Field(foreign_key="lessonsession.id", index=True)
+    epoch: int = 0
+    group_id: int = 0
+    doc: str = "text"
+    content: str = ""
+    updated_at: datetime = Field(default_factory=_now)
+
+
 class Attempt(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     session_id: int = Field(foreign_key="lessonsession.id", index=True)

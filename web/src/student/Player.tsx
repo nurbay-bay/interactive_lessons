@@ -356,7 +356,7 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
             <TimerPill timer={control.timer} offset={offset} />
           </div>
         )}
-        {control?.group && <MyGroupBar group={control.group} lang={lang} />}
+        {control?.group && !!studentId && <MyGroupBar group={control.group} lang={lang} sid={sid} studentId={studentId} />}
         {pack && <div className="card ok-note" role="status">🎒 {t('p.packBanner')}</div>}
         {!preview && !pack && (netDown || queue.length > 0) && (
           <div className="card warn" role="status">

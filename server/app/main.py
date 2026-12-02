@@ -11,6 +11,7 @@ from .models import Lesson, SchoolClass, Student, Teacher
 from .seed import seed_demo
 from .board import router as board_router
 from .classroom import router as classroom_router
+from .collab import router as collab_router
 from .groups import router as groups_router
 from .course import router as course_router
 from .ksp import router as ksp_router
@@ -39,6 +40,7 @@ app.include_router(sessions_router)
 app.include_router(board_router)
 app.include_router(classroom_router)
 app.include_router(groups_router)
+app.include_router(collab_router)
 app.include_router(course_router)
 app.include_router(ksp_router)
 app.include_router(packs_router)

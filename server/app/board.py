@@ -112,7 +112,7 @@ def board(sid: int, db: Session = Depends(get_session)):
                               for i in x.get("items", []) if inter.get(i, {}).get("template") in GAMES]}
                    for x in data.get("stages", [])],
         "control": control_out(s, data),
-        "groups": teacher_view(db, s),
+        "groups": teacher_view(db, s, docs=True),
         "tasks": tasks,
         "descriptors": [{"id": d["id"], "text": d["text"], "points": d["points"], "objective": d["objective"]}
                         for d in data.get("descriptors", [])],
