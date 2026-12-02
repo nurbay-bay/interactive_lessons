@@ -85,6 +85,8 @@ class LessonSession(SQLModel, table=True):
     secret: str = ""  # signs offline result files (per-student keys are derived from it), see offline.py
     # teacher-led lesson (M5, classroom.py): open stage, timer, «look at the board», random student, projector view
     control: dict = Field(default_factory=dict, sa_column=Column(JSON))
+    # homework given for this lesson (homework.py): {"given": iso time, "due": "YYYY-MM-DD" or None}
+    homework: dict = Field(default_factory=dict, sa_column=Column(JSON))
 
 
 class SessionPresence(SQLModel, table=True):
@@ -96,6 +98,8 @@ class SessionPresence(SQLModel, table=True):
     last_seen: datetime = Field(default_factory=_now)
     # ids of answers already taken from offline sync / result files / QR: the same answer is never applied twice
     applied: list = Field(default_factory=list, sa_column=Column(JSON))
+    # the student was absent and did the lesson on their own after it was closed («Догони урок»)
+    catchup: bool = Field(default=False, sa_column_kwargs={"server_default": "0"})
 
 
 class Attempt(SQLModel, table=True):
@@ -130,3 +134,20 @@ class Badge(SQLModel, table=True):
     kind: str  # mastery | persistence | help
     code: str
     awarded_at: datetime = Field(default_factory=_now)
+
+
+class HomeworkWork(SQLModel, table=True):
+    """A student's homework for one lesson: photos/files, a note, then the teacher's rubric ticks and comment.
+    Online homework tasks are ordinary Attempts of the same session (see homework.py)."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    session_id: int = Field(foreign_key="lessonsession.id", index=True)
+    student_id: int = Field(foreign_key="student.id", index=True)
+    files: list = Field(default_factory=list, sa_column=Column(JSON))  # [{id, name, type, size}]
+    note: str = ""
+    submitted_at: Optional[datetime] = None
+    ticks: list = Field(default_factory=list, sa_column=Column(JSON))
+    points: float = 0
+    checked: bool = False
+    comment: str = ""  # teacher -> student
+    mark: Optional[int] = None  # 10-point mark set by the teacher (None: the computed one)
+    checked_at: Optional[datetime] = None

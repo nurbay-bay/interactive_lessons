@@ -99,11 +99,17 @@ def level_of(points: float, max_points: float) -> str:
     return "high" if p >= 0.8 else "mid" if p >= 0.5 else "low"
 
 
+def homework_tasks(lesson: dict) -> set[str]:
+    """Online homework tasks: scored as homework (homework.py), never in the lesson's descriptors."""
+    return set((lesson.get("homework") or {}).get("tasks") or [])
+
+
 def descriptor_points(lesson: dict, task_scores: dict[str, float], checklist_marks: dict[str, list[bool]]) -> dict[str, float]:
     """Sum earned points per descriptor. checklist_marks: task_id -> per-item ticks by the teacher."""
     out: dict[str, float] = {d["id"]: 0.0 for d in lesson.get("descriptors", [])}
+    hw = homework_tasks(lesson)
     for tid, task in lesson.get("tasks", {}).items():
-        if not task.get("graded"):
+        if not task.get("graded") or tid in hw:
             continue
         items = task.get("checklist") or task.get("rubric") or []
         if items and any(i.get("descriptor") for i in items):

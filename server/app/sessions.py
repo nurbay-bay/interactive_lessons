@@ -11,7 +11,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlmodel import Session, select
 
 from .db import get_session
-from .grading import AUTO_TYPES, MACHINE_CHECKED, descriptor_points, journal_mark, level_of, task_points
+from .grading import AUTO_TYPES, MACHINE_CHECKED, descriptor_points, homework_tasks, journal_mark, level_of, task_points
 from .models import Attempt, Lesson, LessonSession, SchoolClass, SessionPresence, Student
 from .offline import new_secret, offline_key, student_key
 from .student_view import reveal, student_lesson
@@ -68,13 +68,25 @@ def list_sessions(class_id: Optional[int] = None, active: bool = True, db: Sessi
 
 @router.post("/sessions/{sid}/close")
 def close_session(sid: int, db: Session = Depends(get_session)):
+    """End of the lesson. Students who never logged in are marked absent («н»): they get «Догони урок»
+    on their page (the teacher may still take the mark back, e.g. the student worked on paper)."""
     s = db.get(LessonSession, sid)
     if not s:
         raise HTTPException(404, "session_not_found")
+    joined = {p.student_id for p in db.exec(select(SessionPresence).where(SessionPresence.session_id == sid)).all()}
+    worked = {a.student_id for a in db.exec(select(Attempt).where(Attempt.session_id == sid)).all()}
+    students = db.exec(select(Student).where(Student.class_id == s.class_id)).all()
+    newly = [st.id for st in students if st.id not in joined | worked and st.id not in (s.absent_ids or [])]
+    s.absent_ids = sorted(set(s.absent_ids or []) | set(newly))
     s.closed = True
     db.add(s)
     db.commit()
-    return {"ok": True}
+    return {"ok": True, "absent_ids": s.absent_ids, "newly_absent": newly}
+
+
+def is_catchup(s: LessonSession, student_id: int) -> bool:
+    """«Догони урок»: the lesson is over and the student missed it — they do it alone, the «н» stays."""
+    return s.closed and student_id in (s.absent_ids or [])
 
 
 def _load(db: Session, sid: int, student_id: int) -> tuple[LessonSession, Lesson, Student]:
@@ -130,7 +142,8 @@ def play(sid: int, student_id: int, db: Session = Depends(get_session)):
     attempts = {tid: _attempt_out(a, tasks.get(tid)) for tid, a in _attempts(db, sid, student_id).items()}
     return {"session_id": s.id, "closed": s.closed, "lesson": student_lesson(lesson.data, s.id), "attempts": attempts,
             "offline_key": offline_key(lesson.data, s.id), "sign_key": student_key(session_secret(db, s), student_id),
-            "student_name": student.full_name}
+            "student_name": student.full_name, "catchup": is_catchup(s, student_id),
+            "homework": {"given": bool((s.homework or {}).get("given")), "due": (s.homework or {}).get("due")}}
 
 
 def session_secret(db: Session, s: LessonSession) -> str:
@@ -152,7 +165,10 @@ class AnswerIn(BaseModel):
 @router.post("/sessions/{sid}/answer")
 def answer(sid: int, body: AnswerIn, db: Session = Depends(get_session)):
     s, lesson, _ = _load(db, sid, body.student_id)
-    if s.closed:
+    homework = body.task_id in homework_tasks(lesson.data)
+    if homework and not (s.homework or {}).get("given"):
+        raise HTTPException(409, "homework_not_given")
+    if s.closed and not homework and not is_catchup(s, body.student_id):
         raise HTTPException(409, "session_closed")
     task, a = _apply_answer(db, s, lesson, body.student_id, body.task_id, body.answer)
     db.commit()
@@ -243,12 +259,18 @@ def _presence(db: Session, s: LessonSession, student_id: int) -> SessionPresence
 def _touch_presence(db: Session, s: LessonSession, student_id: int, stage: int) -> None:
     p = _presence(db, s, student_id)
     p.stage, p.last_seen = stage, datetime.utcnow()
+    if is_catchup(s, student_id):
+        p.catchup = True
     db.add(p)
     mark_present(db, s, student_id)
 
 
 def mark_present(db: Session, s: LessonSession, student_id: int) -> None:
-    if student_id in (s.absent_ids or []):  # came late / did the lesson offline: no longer absent
+    """Came late / did the lesson offline during it: no longer absent.
+    After the lesson is closed the «н» stays: the work is «Догони урок» (the teacher may still take the «н» back)."""
+    if s.closed:
+        return
+    if student_id in (s.absent_ids or []):
         s.absent_ids = [x for x in s.absent_ids if x != student_id]
         db.add(s)
 
@@ -357,7 +379,8 @@ def compute_result(data: dict, attempts: dict[str, Attempt]) -> dict:
     total = sum(x["points"] for x in descriptors)
     max_total = sum(x["max"] for x in descriptors)
     tasks = data.get("tasks", {})
-    pending = [tid for tid, t in tasks.items() if t.get("graded") and t["type"] not in MACHINE_CHECKED
+    hw = homework_tasks(data)
+    pending = [tid for tid, t in tasks.items() if t.get("graded") and t["type"] not in MACHINE_CHECKED and tid not in hw
                and (tid not in attempts or attempts[tid].checked_by != "teacher")]
     star = sum(a.points for tid, a in attempts.items() if tasks.get(tid, {}).get("level") == "star")
     return {

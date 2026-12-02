@@ -7,6 +7,7 @@ import { CopyButton } from './CopyButton'
 import { LessonControl } from './LessonControl'
 import { openProjector } from './controlApi'
 import { ResultsUpload } from './ResultsReceive'
+import { HomeworkTab } from './HomeworkTab'
 
 const POLL_MS = 3000
 const LIGHT = { green: '🟢', yellow: '🟡', red: '🔴' } as Record<string, string>
@@ -17,7 +18,7 @@ export function SessionBoard() {
   const nav = useNavigate()
   const sid = Number(useParams().sid)
   const [board, setBoard] = useState<Board | null>(null)
-  const [tab, setTab] = useState<'live' | 'report'>('live')
+  const [tab, setTab] = useState<'live' | 'report' | 'hw'>('live')
   const [review, setReview] = useState<{ student: BoardStudent; task: BoardTask } | null>(null)
   const [error, setError] = useState('')
 
@@ -66,9 +67,15 @@ export function SessionBoard() {
           <button className={tab === 'report' ? 'on' : ''} onClick={() => setTab('report')}>
             {t('b.report')}
           </button>
+          {board.homework.exists && (
+            <button className={tab === 'hw' ? 'on' : ''} onClick={() => setTab('hw')}>
+              🏠 {t('hw.tab')}
+              {board.homework.given ? ' ✓' : ''}
+            </button>
+          )}
         </div>
         {!board.session.closed ? (
-          <button onClick={() => api.closeSession(sid).then(load)}>⏹ {t('t.finish')}</button>
+          <button onClick={() => window.confirm(t('hw.finishAsk')) && api.closeSession(sid).then(load)}>⏹ {t('t.finish')}</button>
         ) : (
           <span className="pill">{t('b.closed')}</span>
         )}
@@ -120,6 +127,12 @@ export function SessionBoard() {
                     <td>
                       {s.absent ? '' : `${s.result.points}/${s.result.max}`}
                       {s.result.preliminary && !s.absent ? <span title={t('p.preliminary')}> ⏳</span> : ''}
+                      {s.catchup && (
+                        <span className="catchup-pill" title={t('hw.catchupCell')}>
+                          🔁 {s.catchup.points}/{s.catchup.max}
+                          {s.catchup.preliminary && ' ⏳'}
+                        </span>
+                      )}
                     </td>
                     <td>
                       <MarkCell student={s} onSet={(m) => api.setMark(sid, s.id, m).then(load)} />
@@ -136,6 +149,7 @@ export function SessionBoard() {
       )}
 
       {tab === 'report' && <ReportView sid={sid} lang={lang} />}
+      {tab === 'hw' && <HomeworkTab sid={sid} lang={lang} onChange={load} />}
 
       {review && (
         <ReviewDialog
@@ -220,7 +234,17 @@ function Cell({ student, task, onReview }: { student: BoardStudent; task: BoardT
 
 function MarkCell({ student, onSet }: { student: BoardStudent; onSet: (m: number | null) => void }) {
   const { t } = useTranslation()
-  if (student.absent) return <b>н</b>
+  if (student.absent && !student.manual)
+    return (
+      <span>
+        <b>н</b>
+        {student.catchup && (
+          <button className="tiny" title={t('hw.catchupToJournal')} onClick={() => onSet(student.catchup!.mark)}>
+            → {student.catchup.mark}
+          </button>
+        )}
+      </span>
+    )
   return (
     <select
       value={student.manual ? String(student.journal) : ''}
@@ -228,7 +252,7 @@ function MarkCell({ student, onSet }: { student: BoardStudent; onSet: (m: number
       title={t('b.markHint')}
       className={student.manual ? 'manual' : ''}
     >
-      <option value="">{`${student.result.mark} (${t('b.auto')})`}</option>
+      <option value="">{student.absent ? 'н' : `${student.result.mark} (${t('b.auto')})`}</option>
       {Array.from({ length: 11 }, (_, m) => (
         <option key={m} value={m}>
           {m} ✎

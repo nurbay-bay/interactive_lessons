@@ -29,7 +29,7 @@ from sqlmodel import Session, select
 from .db import get_session
 from .models import Lesson, LessonSession, SchoolClass, SessionPresence, Student
 from .offline import obfuscate, offline_key, sign, student_key
-from .sessions import _attempts, _presence, apply_items, compute_result, mark_present, session_secret
+from .sessions import _attempts, _presence, apply_items, compute_result, is_catchup, mark_present, session_secret
 from .student_view import student_lesson
 
 router = APIRouter(prefix="/api")
@@ -208,6 +208,8 @@ def import_results(body: ImportIn, db: Session = Depends(get_session)):
         p.stage = max(p.stage, min(data["stage"], len(lesson.data.get("stages", [])) - 1))
     if not was_online:
         p.last_seen = datetime(2000, 1, 1)
+    if is_catchup(s, student_id):
+        p.catchup = True
     db.add(p)
     db.commit()
     res = compute_result(lesson.data, _attempts(db, sid, student_id))

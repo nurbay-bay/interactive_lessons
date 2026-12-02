@@ -667,12 +667,15 @@ function validateCross(ctx: Ctx, L: Lesson, src: string, blockLine: Map<string, 
       placed.add(it)
     }
   }
+  const hwTasks = new Set(L.homework?.tasks ?? [])
   for (const t of tasks) {
     const line = at(`task ${t.id}`)
     const refs = [t.descriptor, ...(t.checklist ?? []).map((c) => c.descriptor), ...(t.rubric ?? []).map((c) => c.descriptor)]
     for (const d of refs) if (d && !descIds.has(d)) ctx.err(`Нет дескриптора «${d}»`, line)
     const perItem = (t.checklist ?? t.rubric ?? []).some((c) => c.descriptor)
-    if (t.graded && !t.descriptor && !perItem) ctx.warn('Оцениваемое задание не привязано к дескриптору', line)
+    if (hwTasks.has(t.id)) {
+      if (t.descriptor || perItem) ctx.warn('Задание ДЗ оценивается отдельно и не входит в баллы дескрипторов урока', line)
+    } else if (t.graded && !t.descriptor && !perItem) ctx.warn('Оцениваемое задание не привязано к дескриптору', line)
   }
   for (const i of Object.values(L.interactives)) {
     const line = at(`interactive ${i.id}`)
@@ -711,7 +714,7 @@ function validateCross(ctx: Ctx, L: Lesson, src: string, blockLine: Map<string, 
   // 5: descriptor points = sum of graded task points
   const perDesc = new Map<string, number>()
   for (const t of tasks) {
-    if (!t.graded) continue
+    if (!t.graded || hwTasks.has(t.id)) continue
     const items = t.checklist ?? t.rubric ?? []
     if (items.some((c) => c.descriptor)) {
       for (const c of items) {

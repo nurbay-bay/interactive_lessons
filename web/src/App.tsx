@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
-import { ageMode, api, type ClassItem, type SessionItem, type StudentItem } from './api'
+import { ageMode, api, type ClassItem, type SessionItem, type StudentItem, type TodoOut } from './api'
 import { Bilgek } from './Bilgek'
 import { setLang } from './i18n'
 import { Player } from './student/Player'
+import { HomeworkPage } from './student/HomeworkPage'
+import { fmtDate, STATUS_ICON } from './student/homework'
 import { PackLogin, PackPlay } from './student/PackPages'
 import { ResultsReceivePage } from './teacher/ResultsReceive'
 import { PrintView } from './print/PrintView'
@@ -109,7 +111,7 @@ function StudentLogin() {
       sessionStorage.setItem('student', JSON.stringify(session))
       // came from a printed QR code (a lesson stage): go back there
       const next = new URLSearchParams(window.location.search).get('next')
-      nav(next && next.startsWith('/play/') ? next : '/student')
+      nav(next && /^\/(play|hw)\//.test(next) ? next : '/student')
     } catch (e) {
       setError((e as { status?: number }).status === 401 ? t('wrongPin') : t('serverDown'))
     }
@@ -169,13 +171,18 @@ function StudentHome() {
   const nav = useNavigate()
   const s = readStudent()
   const [sessions, setSessions] = useState<SessionItem[] | null>(null)
+  const [todo, setTodo] = useState<TodoOut | null>(null)
+  const lang = i18n.language === 'kz' ? 'kz' : 'ru'
   const sid = s?.id
   const classId = s?.class_id
   const grade = s?.grade
   useEffect(() => {
     if (!sid) return
     document.documentElement.setAttribute('data-age', ageMode(grade!))
-    const load = () => api.sessions(classId).then(setSessions).catch(() => setSessions([]))
+    const load = () => {
+      api.sessions(classId).then(setSessions).catch(() => setSessions([]))
+      api.todo(sid).then(setTodo).catch(() => {})
+    }
     load()
     const timer = setInterval(load, 10000) // the teacher may start a lesson any moment
     return () => clearInterval(timer)
@@ -197,11 +204,48 @@ function StudentHome() {
         {sessions?.map((x) => (
           <Link key={x.id} to={`/play/${x.id}`}>
             <button className="primary big-choice" style={{ width: '100%', textAlign: 'left' }}>
-              ▶ {x.topic?.[i18n.language === 'kz' ? 'kz' : 'ru']}
+              ▶ {x.topic?.[lang]}
             </button>
           </Link>
         ))}
       </div>
+      {todo && todo.catchup.length > 0 && (
+        <section className="todo">
+          <h3>🔁 {t('hw.catchupTitle')}</h3>
+          <p className="muted">{t('hw.catchupHint')}</p>
+          {todo.catchup.map((c) => (
+            <Link key={c.sid} to={`/play/${c.sid}`} className="todo-item">
+              <span>{c.done >= c.total ? '✅' : '🔁'}</span>
+              <span style={{ flex: 1 }}>
+                <b>{c.topic?.[lang]}</b>
+                <span className="muted"> · {fmtDate(c.date, lang)}</span>
+              </span>
+              <span className="muted">{t('hw.doneOf', { n: c.done, m: c.total })}</span>
+            </Link>
+          ))}
+        </section>
+      )}
+      {todo && todo.homework.length > 0 && (
+        <section className="todo">
+          <h3>🏠 {t('hw.listTitle')}</h3>
+          {todo.homework.map((h) => (
+            <Link key={h.sid} to={`/hw/${h.sid}`} className={`todo-item hw-${h.status}`}>
+              <span>{STATUS_ICON[h.status]}</span>
+              <span style={{ flex: 1 }}>
+                <b>{h.title?.[lang]}</b>
+                <span className="muted"> · {h.topic?.[lang]}</span>
+              </span>
+              {h.status === 'checked' || h.status === 'done' ? (
+                <b title={t('hw.markTitle')}>{h.mark ?? '✓'}</b>
+              ) : (
+                <span className={h.late ? 'late' : 'muted'}>
+                  {h.due ? t('hw.due', { date: fmtDate(h.due, lang) }) : t(`hw.status.${h.status}`)}
+                </span>
+              )}
+            </Link>
+          ))}
+        </section>
+      )}
       <p>
         <button onClick={() => { sessionStorage.removeItem('student'); nav('/') }}>{t('logout')}</button>
       </p>
@@ -218,6 +262,7 @@ export default function App() {
         <Route path="/login" element={<StudentLogin />} />
         <Route path="/student" element={<StudentHome />} />
         <Route path="/play/:sid" element={<Player />} />
+        <Route path="/hw/:sid" element={<HomeworkPage />} />
         <Route path="/pack" element={<PackLogin />} />
         <Route path="/pack/play" element={<PackPlay />} />
         <Route path="/r" element={<ResultsReceivePage />} />

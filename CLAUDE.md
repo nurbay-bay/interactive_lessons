@@ -32,6 +32,10 @@
 - Игры-разминки: `server/app/games.py` (вопросы как псевдо-задания → `grading.task_fraction`, вид без ответов для `student_view`,
   раскладка кроссворда), живая игра — `control.game` + `POST /api/sessions/{sid}/game` в `classroom.py`; сайт — `interactives/GameQuestion`,
   `Games` (в одиночку / оверлей с классом), `ProjectorGame`, `WordCloud`. Имена в рейтинге — только если учитель включил топ-5.
+- ДЗ и «Догони урок»: `server/app/homework.py` (`LessonSession.homework` — задано/срок, `HomeworkWork` — файлы, комментарий, критерии,
+  оценка; файлы в `uploads/` рядом с базой), `grading.homework_tasks` — задания ДЗ не входят в баллы урока. «Догони урок» —
+  `sessions.is_catchup` (урок закрыт и ученик в `absent_ids`): ответы принимаются, «н» остаётся (`mark_present` не снимает её после закрытия).
+  Сайт: `student/HomeworkPage.tsx` (`/hw/<sid>`), списки на странице ученика (`/api/students/{id}/todo`), `teacher/HomeworkTab.tsx`.
 - «Просмотр как ученик»: `teacher/LessonPreview.tsx` + `Player` с `preview` → `/api/preview/*` в `sessions.py` (ничего не сохраняется).
 
 ## Правила

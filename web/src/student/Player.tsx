@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ageMode, api, type AttemptOut, type ResultOut, type StudentSession } from '../api'
 import {
   deobfuscate,
@@ -54,6 +54,9 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
   const [lesson, setLesson] = useState<StudentLesson | null>(null)
   const [attempts, setAttempts] = useState<Record<string, AttemptOut>>({})
   const [closed, setClosed] = useState(false)
+  // «Догони урок»: the student missed the lesson and does it alone after it was closed
+  const [catchup, setCatchup] = useState(false)
+  const [hwGiven, setHwGiven] = useState(false)
   // ?stage=N: a printed QR code opens this stage (print/PrintView.tsx)
   const [stage, setStage] = useState(() => Math.max(0, Number(new URLSearchParams(window.location.search).get('stage')) || 0))
   const [panel, setPanel] = useState<Panel>(null)
@@ -105,6 +108,8 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
         setStage((s) => Math.min(s, (d.lesson as StudentLesson).stages.length - 1))
         setAttempts({ ...d.attempts, ...keep })
         setClosed(d.closed)
+        setCatchup(!!d.catchup)
+        setHwGiven(!!d.homework?.given)
         setKeyBox(d.offline_key ?? null)
         setSignKey(d.sign_key ?? '')
       })
@@ -178,7 +183,7 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
   const [offset, setOffset] = useState(0)
   const ready = !!lesson
   const gameOn = !!control?.game
-  const followTeacher = !preview && !pack && !!studentId
+  const followTeacher = !preview && !pack && !!studentId && !catchup
   useEffect(() => {
     if (!followTeacher || !ready) return
     let stop = false
@@ -216,13 +221,13 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
         ? {
             solo: (id, q, a) => api.game(sid, studentId, id, q, a, true),
             saveBest: (id, score) => api.game(sid, studentId, id, -1, { score }, true),
-            live: (id, q, a) => api.game(sid, studentId, id, q, a),
+            live: catchup ? undefined : (id, q, a) => api.game(sid, studentId, id, q, a),
           }
         : undefined
 
   const showResult = useCallback(() => {
     if (!student || !lesson) return
-    const local = () => setResult(offlineResult(lesson.descriptors, lesson.tasks as unknown as Record<string, TaskLike>, attempts))
+    const local = () => setResult(offlineResult(lesson.descriptors, lesson.tasks as unknown as Record<string, TaskLike>, attempts, lesson.homework?.tasks))
     if (preview) api.previewResult(preview.data, attempts).then(setResult)
     else if (pack || queue.length) local()
     else api.result(sid, student.id).then(setResult, local)
@@ -234,6 +239,7 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
   if (!lesson) return <div className="page">…</div>
 
   const stages = lesson.stages
+  const locked = closed && !catchup // the lesson is over (a missed lesson stays open for «Догони урок»)
   const onResult = stage === stages.length
   const cur = stages[stage]
   const stageDone = (i: number) =>
@@ -341,7 +347,7 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
       </aside>
 
       <main className="stage-main">
-        {closed && <div className="card warn">{t('p.closed')}</div>}
+        {catchup ? <div className="card catchup-note">🔁 {t('hw.catchupBanner')}</div> : closed && <div className="card warn">{t('p.closed')}</div>}
         {control && (control.mode === 'teacher_led' || control.timer) && (
           <div className="led-bar">
             {control.mode === 'teacher_led' && <span className="muted">🧑‍🏫 {t('cl.led')}</span>}
@@ -390,7 +396,7 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
                   task={lesson.tasks[id]}
                   attempt={attempts[id]}
                   lang={lang}
-                  disabled={closed}
+                  disabled={locked}
                   onSubmit={(a) => submit(id, a)}
                   onTeacherCheck={preview || pack ? undefined : (ticks, pin) => teacherCheck(id, ticks, pin)}
                   storageKey={storageKey(id)}
@@ -400,11 +406,13 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
               ) : null,
             )}
             {stage === stages.length - 1 && lesson.differentiation && lesson.differentiation.star.length > 0 && (
-              <StarBlock lesson={lesson} attempts={attempts} lang={lang} closed={closed} submit={submit} storageKey={storageKey} />
+              <StarBlock lesson={lesson} attempts={attempts} lang={lang} closed={locked} submit={submit} storageKey={storageKey} />
             )}
           </>
         )}
-        {onResult && <ResultView result={result} lesson={lesson} lang={lang} offline={!!pack || (!preview && queue.length > 0)} />}
+        {onResult && (
+          <ResultView result={result} lesson={lesson} lang={lang} offline={!!pack || (!preview && queue.length > 0)} hwLink={hwGiven && !preview && !pack ? `/hw/${sid}` : undefined} />
+        )}
 
         <div className="stage-nav">
           <button disabled={stage === 0} onClick={() => go(stage - 1)}>
@@ -499,7 +507,8 @@ function StarBlock(props: {
   )
 }
 
-function ResultView({ result, lesson, lang, offline }: { result: ResultOut | null; lesson: StudentLesson; lang: Lang; offline?: boolean }) {
+function ResultView(props: { result: ResultOut | null; lesson: StudentLesson; lang: Lang; offline?: boolean; hwLink?: string }) {
+  const { result, lesson, lang, offline, hwLink } = props
   const { t } = useTranslation()
   const tx = (v?: L10n | null) => v?.[lang] ?? ''
   if (!result) return <div className="card">…</div>
@@ -533,6 +542,11 @@ function ResultView({ result, lesson, lang, offline }: { result: ResultOut | nul
         <div className="card">
           <h3 style={{ marginTop: 0 }}>🏠 {tx(lesson.homework.title)}</h3>
           <Markdown text={tx(lesson.homework.text)} />
+          {hwLink && (
+            <Link to={hwLink}>
+              <button className="primary">🏠 {t('hw.open')}</button>
+            </Link>
+          )}
         </div>
       )}
     </>

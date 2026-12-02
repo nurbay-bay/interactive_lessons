@@ -53,6 +53,9 @@ export type PlayData = {
   attempts: Record<string, AttemptOut>
   offline_key?: import('./lesson/offline').KeyBox
   sign_key?: string
+  /** «Догони урок»: the student missed the lesson and does it alone after it was closed */
+  catchup?: boolean
+  homework?: { given: boolean; due: string | null }
 }
 export type ImportOut = {
   session_id: number
@@ -110,6 +113,8 @@ export type BoardStudent = {
   journal: number | 'н'
   manual: boolean
   reflection: { light?: string; text?: string } | null
+  /** absent, then did the lesson alone after it was closed */
+  catchup: { points: number; max: number; mark: number; preliminary: boolean } | null
 }
 export type Board = {
   session: { id: number; lesson_id: number; class_name: string; closed: boolean; pin: string; started_at: string; topic: T2 }
@@ -119,6 +124,42 @@ export type Board = {
   descriptors: { id: string; text: T2; points: number; objective: string }[]
   students: BoardStudent[]
   not_joined: number[]
+  homework: { exists: boolean; given?: string; due?: string | null }
+}
+
+// --- homework (server/app/homework.py) ---
+export type HwStatus = 'todo' | 'started' | 'sent' | 'checked' | 'done'
+export type HwFile = { id: string; name: string; type: string; size: number; url: string }
+export type HwWork = {
+  files: HwFile[]
+  note: string
+  submitted_at: string | null
+  checked: boolean
+  ticks: boolean[]
+  comment: string
+  checked_at: string | null
+}
+export type HwSummary = {
+  status: HwStatus
+  auto_points: number
+  auto_max: number
+  rubric_points: number
+  rubric_max: number
+  points: number
+  max: number
+  mark: number | null
+  manual_mark: boolean
+  late: boolean
+}
+export type StudentHw = HwSummary & { session_id: number; topic: T2; given: boolean; due: string | null; work: HwWork }
+export type TodoOut = {
+  homework: (HwSummary & { sid: number; topic: T2; title: T2; due: string | null; given: string })[]
+  catchup: { sid: number; topic: T2; date: string; done: number; total: number; mark: number | null }[]
+}
+export type HwBoard = {
+  session: { id: number; class_name: string; topic: T2; pin: string; given?: string; due?: string | null }
+  homework: { title: T2; text: T2; upload: boolean; rubric: { text: T2; points: number }[]; journal: boolean; tasks: { id: string; points: number; question: T2 }[] }
+  students: (HwSummary & { id: number; name: string; absent: boolean; tasks: Record<string, { points: number; max: number; status: string }>; work: HwWork })[]
 }
 export type Report = {
   session: { class_name: string; topic: T2; date: string }
@@ -287,6 +328,28 @@ export const api = {
       method: id ? 'PUT' : 'POST',
       body: JSON.stringify({ source_md, data, ...link }),
     }),
+  // homework and «Догони урок»
+  todo: (student_id: number) => req<TodoOut>(`/api/students/${student_id}/todo`),
+  giveHomework: (sid: number, give: boolean, due: string | null) =>
+    req<{ given?: string; due?: string | null }>(`/api/sessions/${sid}/homework`, { method: 'POST', body: JSON.stringify({ give, due }) }),
+  hw: (sid: number, student_id: number) => req<StudentHw>(`/api/sessions/${sid}/hw?student_id=${student_id}`),
+  hwUpload: async (sid: number, student_id: number, file: Blob, name: string) => {
+    const fd = new FormData()
+    fd.append('file', file, name)
+    const res = await fetch(`/api/sessions/${sid}/hw/files?student_id=${student_id}`, { method: 'POST', body: fd })
+    if (!res.ok) {
+      const detail = await res.json().then((x) => x.detail as string, () => '')
+      throw Object.assign(new Error(detail || res.statusText), { status: res.status, detail })
+    }
+    return res.json() as Promise<HwWork>
+  },
+  hwDelete: (sid: number, student_id: number, fid: string) =>
+    req<HwWork>(`/api/sessions/${sid}/hw/files/${fid}?student_id=${student_id}`, { method: 'DELETE' }),
+  hwSubmit: (sid: number, student_id: number, note: string) =>
+    req<StudentHw>(`/api/sessions/${sid}/hw/submit`, { method: 'POST', body: JSON.stringify({ student_id, note }) }),
+  hwBoard: (sid: number) => req<HwBoard>(`/api/sessions/${sid}/hw/board`),
+  hwReview: (sid: number, body: { student_id: number; ticks: boolean[]; comment: string; mark: number | null; pin: string; checked: boolean }) =>
+    req<HwSummary & { work: HwWork }>(`/api/sessions/${sid}/hw/review`, { method: 'POST', body: JSON.stringify(body) }),
   classes: () => req<ClassItem[]>('/api/classes'),
   students: (classId: number) => req<StudentItem[]>(`/api/classes/${classId}/students`),
   login: (student_id: number, pin?: string) =>

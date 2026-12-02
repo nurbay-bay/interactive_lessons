@@ -35,6 +35,14 @@ describe('validator catches known КСП mistakes', () => {
     const bad = example.replace(/(# descriptor d_inv[\s\S]*?)points: 5/, '$1points: 6')
     expect(errors(bad).some((e) => e.block === 'descriptor d_inv' && e.message.includes('сумма баллов'))).toBe(true)
   })
+  it('homework tasks are scored apart from the lesson descriptors', () => {
+    const hwTask = '# task t_hw\ntype: number\nlevel: B\ngraded: true\ndescriptor: d_inv\npoints: 2\nquestion: {ru: 2+2?, kz: 2+2?}\nanswer: 4\n\n# homework\n'
+    const src = example.replace('# homework\n', hwTask).replace('upload: true\nrubric:', 'tasks: [t_hw]\nupload: true\nrubric:')
+    const r = convertLesson(src)
+    expect(r.issues.filter((i) => i.level === 'error')).toEqual([])
+    expect(r.lesson?.homework?.tasks).toEqual(['t_hw'])
+    expect(r.issues.some((i) => i.block === 'task t_hw' && i.message.includes('ДЗ'))).toBe(true)
+  })
   it('objective not in lesson', () => {
     const bad = example.replace(/(# descriptor d_search\n)objective: 5\.3\.3\.1/, '$1objective: 5.9.9.9')
     expect(errors(bad).some((e) => e.message.includes('5.9.9.9'))).toBe(true)

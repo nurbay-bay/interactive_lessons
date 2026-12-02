@@ -174,6 +174,7 @@ text:
     ...
   kz: |
     ...
+tasks: [t_hw1]                 # необязательно: онлайн-задания ДЗ (обычные # task, не в этапах, без descriptor — оцениваются как ДЗ)
 upload: true
 rubric:
   - text: {ru: ..., kz: ...}

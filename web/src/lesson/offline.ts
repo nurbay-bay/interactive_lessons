@@ -172,12 +172,14 @@ export function offlineResult(
   descriptors: { id: string; objective: string; text: L10n; points: number; recommendation?: L10n | null }[],
   tasks: Record<string, TaskLike>,
   attempts: Record<string, AttemptOut>,
+  /** online homework tasks: scored as homework, not in the lesson result */
+  homework: string[] = [],
 ): ResultOut {
   const earned: Record<string, number> = Object.fromEntries(descriptors.map((d) => [d.id, 0]))
   let star = 0
   for (const [tid, a] of Object.entries(attempts)) {
     const t = tasks[tid]
-    if (!t || !['auto', 'teacher'].includes(a.status)) continue
+    if (!t || homework.includes(tid) || !['auto', 'teacher'].includes(a.status)) continue
     if (t.level === 'star') star += a.points
     if (t.graded && t.descriptor && t.descriptor in earned) earned[t.descriptor] += a.points
   }
@@ -196,7 +198,7 @@ export function offlineResult(
   const points = out.reduce((s, d) => s + d.points, 0)
   const max = out.reduce((s, d) => s + d.max, 0)
   const pending = Object.values(tasks)
-    .filter((t) => t.graded && !['single', 'multi', 'truefalse', 'order', 'match', 'categorize', 'text', 'number', 'tool'].includes(t.type))
+    .filter((t) => t.graded && !homework.includes(t.id) && !['single', 'multi', 'truefalse', 'order', 'match', 'categorize', 'text', 'number', 'tool'].includes(t.type))
     .filter((t) => attempts[t.id]?.status !== 'teacher')
     .map((t) => t.id)
   return { points, max, mark: journalMark(points, max), preliminary: true, pending_tasks: pending, star_points: star, descriptors: out }

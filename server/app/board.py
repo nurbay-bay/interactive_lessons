@@ -15,7 +15,7 @@ from sqlmodel import Session, select
 from .classroom import HEALTH, control_out, reflection_of
 from .games import GAMES
 from .db import get_session
-from .grading import AUTO_TYPES, MACHINE_CHECKED
+from .grading import AUTO_TYPES, MACHINE_CHECKED, homework_tasks
 from .models import Attempt, Grade, Lesson, LessonSession, SchoolClass, SessionPresence, Student
 from .sessions import compute_result
 
@@ -53,6 +53,8 @@ def _student_rows(s, lesson, students, attempts, presence, overrides):
         p = presence.get(st.id)
         g = overrides.get(st.id)
         reflection = reflection_of(data, att)
+        lesson_tasks = set(data.get("tasks", {})) - homework_tasks(data)
+        caught = st.id in absent and s.closed and any(t in lesson_tasks for t in att)
         rows.append({
             "id": st.id,
             "name": st.full_name,
@@ -71,9 +73,12 @@ def _student_rows(s, lesson, students, attempts, presence, overrides):
                 "descriptors": {d["id"]: d["points"] for d in res["descriptors"]},
                 "levels": {d["id"]: d["level"] for d in res["descriptors"]},
             },
-            "journal": "н" if st.id in absent else (g.journal_mark if g and g.manual_override else res["mark"]),
+            "journal": g.journal_mark if g and g.manual_override else ("н" if st.id in absent else res["mark"]),
             "manual": bool(g and g.manual_override),
             "reflection": reflection,
+            # absent, then did the lesson alone: the «н» stays, the teacher sees the work and may put a mark
+            "catchup": {"points": res["points"], "max": res["max"], "mark": res["mark"], "preliminary": res["preliminary"]}
+            if caught else None,
         })
     return rows
 
@@ -83,7 +88,10 @@ def board(sid: int, db: Session = Depends(get_session)):
     s, lesson, cls, students, attempts, presence, overrides = _ctx(db, sid)
     data = lesson.data
     tasks = []
+    hw = homework_tasks(data)  # homework is checked on its own tab (homework.py)
     for tid, t in data.get("tasks", {}).items():
+        if tid in hw:
+            continue
         tasks.append({
             "id": tid, "type": t["type"], "level": t["level"], "graded": t.get("graded", True), "points": t.get("points", 0),
             "question": t.get("question"), "manual": t["type"] not in MACHINE_CHECKED,
@@ -92,6 +100,7 @@ def board(sid: int, db: Session = Depends(get_session)):
     rows = _student_rows(s, lesson, students, attempts, presence, overrides)
     inter = data.get("interactives", {})
     return {
+        "homework": {"exists": bool(data.get("homework")), **(s.homework or {})},
         "session": {"id": s.id, "lesson_id": s.lesson_id, "class_name": f"{cls.grade}{cls.letter}", "closed": s.closed, "pin": s.teacher_pin,
                     "started_at": s.started_at.isoformat(), "topic": data["meta"].get("topic")},
         "stages": [{"id": x["id"], "title": x["title"], "minutes": x.get("minutes", 0), "teacher": x.get("teacher"),
@@ -197,7 +206,7 @@ def report(sid: int, db: Session = Depends(get_session)):
         })
     task_stats = []
     for tid, t in data.get("tasks", {}).items():
-        if not t.get("graded") or t["type"] not in MACHINE_CHECKED:
+        if not t.get("graded") or t["type"] not in MACHINE_CHECKED or tid in homework_tasks(data):
             continue
         done = [r["attempts"][tid] for r in present if tid in r["attempts"]]
         pct = sum(a["points"] / a["max"] for a in done if a["max"]) / len(done) if done else None
