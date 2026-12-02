@@ -8,6 +8,8 @@ import { EditorView, basicSetup } from 'codemirror'
 import { indentUnit } from '@codemirror/language'
 import { keymap } from '@codemirror/view'
 import { indentWithTab } from '@codemirror/commands'
+import { yCollab } from 'y-codemirror.next'
+import type * as Y from 'yjs'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { L10n, Lang } from '../../lesson/types'
@@ -35,8 +37,10 @@ export function PythonTool(props: {
   outcome?: CheckOutcome
   disabled?: boolean
   onCheck?: (code: string) => Promise<void>
+  /** the group's shared program (collab/SharedCode.tsx): the editor works on this text, nothing is kept in localStorage */
+  shared?: Y.Text
 }) {
-  const { starter, saved, storageKey, checks, lang, outcome, disabled, onCheck } = props
+  const { starter, saved, storageKey, checks, lang, outcome, disabled, onCheck, shared } = props
   const { t } = useTranslation()
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
@@ -53,22 +57,24 @@ export function PythonTool(props: {
   useEffect(() => {
     let initial = saved ?? starter
     try {
-      initial = localStorage.getItem(storageKey) ?? initial
+      if (!shared) initial = localStorage.getItem(storageKey) ?? initial
     } catch {
       /* storage unavailable */
     }
     const v = new EditorView({
       parent: host.current!,
-      doc: initial,
+      doc: shared ? shared.toString() : initial,
       extensions: [
         basicSetup,
         python(),
         indentUnit.of('    '),
         keymap.of([indentWithTab]),
+        ...(shared ? [yCollab(shared, null)] : []),
         EditorView.editable.of(!disabled),
         EditorView.updateListener.of((u) => {
           if (!u.docChanged) return
           setErrLine(null)
+          if (shared) return
           try {
             localStorage.setItem(storageKey, u.state.doc.toString())
           } catch {
@@ -83,7 +89,7 @@ export function PythonTool(props: {
       () => setState('idle'),
     )
     return () => v.destroy()
-  }, [starter, saved, storageKey, disabled])
+  }, [starter, saved, storageKey, disabled, shared])
 
   const code = () => view.current?.state.doc.toString() ?? ''
 
@@ -150,7 +156,7 @@ export function PythonTool(props: {
         <button disabled={state !== 'running'} onClick={() => stopPython()}>
           ⏹ {t('py.stop')}
         </button>
-        {!disabled && <button onClick={reset}>↺ {t('py.reset')}</button>}
+        {!disabled && !shared && <button onClick={reset}>↺ {t('py.reset')}</button>}
         <span style={{ flex: 1 }} className="muted">
           {state === 'loading' && `⏳ ${t('py.loading')}`}
           {state === 'running' && `⚙️ ${t('py.running')}`}

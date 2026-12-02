@@ -23,7 +23,7 @@ from .db import engine
 from .models import GroupDoc, LessonSession, Student
 
 router = APIRouter(prefix="/api/sessions")
-DOCS = ("text",)
+DOCS = ("text", "code")  # a shared text and a shared Python program of the group
 MAX_TEXT = 100_000
 MAX_UPDATE = 1_000_000
 MAX_UPDATES = 50_000

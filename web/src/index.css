@@ -460,3 +460,6 @@ button.link { background: none; border: 0; padding: 0; color: var(--brand); text
 .shared-bar .pill.offline, .shared-bar .pill.denied { color: var(--error, #c00); }
 .grp-doc pre { white-space: pre-wrap; margin: 4px 0; max-height: 160px; overflow: auto; font: inherit; }
 .grp-doc-btn { margin-top: 8px; }
+
+.shared-code { margin-top: 8px; }
+.grp-doc-btn button.on { background: var(--brand-soft, #e6f0ff); }

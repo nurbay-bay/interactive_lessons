@@ -104,6 +104,22 @@ try {
   await b.waitForFunction(() => document.querySelector('.shared-text textarea')?.value === 'Анна: Привет! Ерлан здесь.', null, { timeout: 8000 })
   step('after a reload the text is back from the room')
 
+  // the shared program: typed in one editor, seen and run on the other screen
+  for (const p of [a, b]) {
+    await p.getByRole('button', { name: /Общий код/ }).click()
+    await p.locator('.shared-code .shared-bar .pill', { hasText: 'на связи' }).waitFor({ timeout: 8000 })
+  }
+  await a.locator('.shared-code .cm-content').click()
+  await a.keyboard.type('print(2 + 3)')
+  await b.locator('.shared-code .cm-content', { hasText: 'print(2 + 3)' }).waitFor({ timeout: 5000 })
+  step('shared code: what one student typed in the editor appeared in the other editor')
+  await b.locator('.shared-code').getByRole('button', { name: /Запустить/ }).click()
+  await b.locator('.shared-code .pytool-console pre.c-out', { hasText: '5' }).waitFor({ timeout: 60000 })
+  step('the second student ran the shared program: the console says 5')
+  await teacher.locator('.grp-doc summary', { hasText: /Общий код/ }).click({ timeout: 10000 })
+  await teacher.locator('.grp-doc pre', { hasText: 'print(2 + 3)' }).waitFor({ timeout: 5000 })
+  step('the teacher reads the group program on the board')
+
   const proj = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   proj.on('pageerror', (e) => errors.push(`projector: ${e.message}`))
   await proj.goto(`${BASE}/teacher/session/${sid}/projector`)

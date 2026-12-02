@@ -25,7 +25,7 @@ export type Control = {
 export type GroupMember = { id: number; name: string; role: { ru: string; kz: string } | null }
 export type MyGroup = { id: number; epoch: number; members: GroupMember[]; me: GroupMember }
 /** What the teacher and the projector see: every group, and the students who are in none. */
-export type GroupsView = { round: number; epoch: number; roles: { ru: string; kz: string }[]; list: { id: number; doc?: { text: string; at: string } | null; members: GroupMember[] }[]; loose: { id: number; name: string }[] }
+export type GroupsView = { round: number; epoch: number; roles: { ru: string; kz: string }[]; list: { id: number; doc?: { text: string; at: string } | null; code?: { text: string; at: string } | null; members: GroupMember[] }[]; loose: { id: number; name: string }[] }
 export type GroupsIn = { action: 'random' | 'balanced' | 'manual' | 'move' | 'rotate' | 'clear'; size?: number; groups?: number[][]; student_id?: number; to?: number | null }
 export type GameState = { id: string; q: number; count: number; phase: 'question' | 'reveal' | 'end'; at: string; seconds: number; board: boolean }
 /** What a checked game answer shows: the solution (choice indices / order / pairs / text) or, for a crossword, which words are right. */

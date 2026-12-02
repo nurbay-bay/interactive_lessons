@@ -55,7 +55,14 @@ def test_shared_document_relay_seed_and_access():
         # everybody left: the last text is saved and the teacher sees it on the board (only there, not on the projector)
         board = client.get(f"/api/sessions/{sid}/board").json()["groups"]
         assert board["list"][0]["doc"]["text"] == "Привет, группа!"
-        assert board["list"][1]["doc"] is None
+        assert board["list"][1]["doc"] is None and board["list"][0]["code"] is None
+
+        # the shared program is a second document of the same group, saved apart from the text
+        with _open(client, sid, 1, a, "code") as wc:
+            assert _hello(wc)[0]["doc"] == "code"
+            wc.send_text('{"type": "text", "text": "print(1)"}')
+        board = client.get(f"/api/sessions/{sid}/board").json()["groups"]
+        assert board["list"][0]["code"]["text"] == "print(1)" and board["list"][0]["doc"]["text"] == "Привет, группа!"
         assert all(g["doc"] is None for g in client.get(f"/api/sessions/{sid}/projector/live").json()["groups"]["list"])
 
         # after a server restart (rooms are memory): the saved text is given to the first student only
@@ -67,8 +74,8 @@ def test_shared_document_relay_seed_and_access():
                 hello2, _ = _hello(w2)
                 assert hello2["seed"] == ""
 
-        # not a member / no such group / bad document / wrong split → refused
-        for gid, student, doc in ((1, c, "text"), (2, a, "text"), (1, a, "code"), (9, a, "text")):
+        # not a member / no such group / unknown document / wrong split → refused
+        for gid, student, doc in ((1, c, "text"), (2, a, "text"), (1, a, "table"), (9, a, "text")):
             with pytest.raises(WebSocketDisconnect):
                 with _open(client, sid, gid, student, doc):
                     pass

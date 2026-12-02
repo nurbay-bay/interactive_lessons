@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
+import { SharedCode } from '../collab/SharedCode'
 import { SharedText } from '../collab/SharedText'
 import type { GroupMember, GroupsIn, GroupsView, MyGroup } from '../lesson/control'
 import type { Lang } from '../lesson/types'
@@ -55,6 +56,12 @@ export function GroupsPanel({ sid, groups, lang, onChange }: { sid: number; grou
                 <details className="grp-doc">
                   <summary>📝 {t('cl.groups.docLen', { n: g.doc.text.length })}</summary>
                   <pre>{g.doc.text}</pre>
+                </details>
+              )}
+              {g.code && g.code.text.trim() && (
+                <details className="grp-doc">
+                  <summary>🐍 {t('cl.groups.codeLen', { n: g.code.text.split('\n').length })}</summary>
+                  <pre>{g.code.text}</pre>
                 </details>
               )}
               {g.members.map((m) => (
@@ -130,7 +137,7 @@ export function GroupsBoard({ groups, lang }: { groups: GroupsView | null; lang:
 /** Student: the group and the role; mates are listed under the pill. */
 export function MyGroupBar({ group, lang, sid, studentId }: { group: MyGroup; lang: Lang; sid: number; studentId: number }) {
   const { t } = useTranslation()
-  const [doc, setDoc] = useState(false)
+  const [doc, setDoc] = useState<'text' | 'code' | null>(null)
   return (
     <details className="card my-group">
       <summary>
@@ -144,10 +151,16 @@ export function MyGroupBar({ group, lang, sid, studentId }: { group: MyGroup; la
           </div>
         ))}
       </div>
-      <button className="grp-doc-btn" onClick={() => setDoc((v) => !v)}>
-        📝 {doc ? t('cl.groups.docClose') : t('cl.groups.docOpen')}
-      </button>
-      {doc && <SharedText key={`${group.epoch}-${group.id}`} sid={sid} studentId={studentId} gid={group.id} />}
+      <div className="lc-row grp-doc-btn">
+        <button className={doc === 'text' ? 'on' : ''} onClick={() => setDoc(doc === 'text' ? null : 'text')}>
+          📝 {doc === 'text' ? t('cl.groups.docClose') : t('cl.groups.docOpen')}
+        </button>
+        <button className={doc === 'code' ? 'on' : ''} onClick={() => setDoc(doc === 'code' ? null : 'code')}>
+          🐍 {doc === 'code' ? t('cl.groups.codeClose') : t('cl.groups.codeOpen')}
+        </button>
+      </div>
+      {doc === 'text' && <SharedText key={`${group.epoch}-${group.id}`} sid={sid} studentId={studentId} gid={group.id} />}
+      {doc === 'code' && <SharedCode key={`${group.epoch}-${group.id}`} sid={sid} studentId={studentId} gid={group.id} lang={lang} />}
     </details>
   )
 }

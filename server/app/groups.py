@@ -84,16 +84,18 @@ def teacher_view(db: Session, s: LessonSession, docs: bool = False) -> Optional[
     names = {x.id: x.full_name for x in db.exec(select(Student).where(Student.class_id == s.class_id)).all()}
     absent = set(s.absent_ids or [])
     placed = {m for g in st["list"] for m in g["members"]}
-    texts = {}
+    texts: dict = {}
+    codes: dict = {}
     if docs:
         from .collab import saved_texts
 
         texts = saved_texts(db, s.id, st["epoch"])
+        codes = saved_texts(db, s.id, st["epoch"], "code")
     return {
         "round": st["round"],
         "epoch": st["epoch"],
         "roles": st["roles"],
-        "list": [{"id": g["id"], "doc": texts.get(g["id"]), "members": [
+        "list": [{"id": g["id"], "doc": texts.get(g["id"]), "code": codes.get(g["id"]), "members": [
             {"id": m, "name": names.get(m, "?"), "role": role_of(st["roles"], len(g["members"]), i, st["round"])}
             for i, m in enumerate(g["members"])]} for g in st["list"]],
         "loose": [{"id": i, "name": n} for i, n in sorted(names.items(), key=lambda x: x[1]) if i not in placed and i not in absent],
