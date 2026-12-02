@@ -4,7 +4,9 @@ import './interactives.css'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Interactive, Lang, Lesson } from '../lesson/types'
-import { iconOf, inventorParts, isHealth, isReflection, txt } from './catalog'
+import { iconOf, inventorParts, isGame, isHealth, isReflection, txt } from './catalog'
+import { gameQuestions } from './gameModel'
+import { WordCloudView } from './WordCloud'
 import { healthSteps, totalSeconds } from './healthSteps'
 import { InventionCard } from './Special'
 
@@ -17,8 +19,10 @@ export function ProjectorInteractive(props: {
   lang: Lang
   values: unknown[]
   onRun?: () => void
+  /** where the projector remembers hidden words of a word cloud */
+  storeKey?: string
 }) {
-  const { item, lang, onRun } = props
+  const { item, lang, onRun, storeKey } = props
   const { t } = useTranslation()
   const values = props.values.filter((v): v is V => !!v && typeof v === 'object')
   const head = (
@@ -53,8 +57,25 @@ export function ProjectorInteractive(props: {
     )
   }
 
+  if (isGame(item.template)) {
+    const n = gameQuestions(item).length
+    return (
+      <section className="pj-task pj-inter">
+        {head}
+        <p className="pj-lead">{t('gm.pjAbout', { n })}</p>
+        {onRun && (
+          <button className="primary pj-run" onClick={onRun}>
+            ▶ {t('gm.playAll')}
+          </button>
+        )}
+      </section>
+    )
+  }
+
   let body: ReactNode = null
-  if (isReflection(item.template)) {
+  if (item.template === 'word_cloud') {
+    body = <WordCloudView values={values} storeKey={storeKey ?? `bilimall:cloud:${item.id}`} />
+  } else if (isReflection(item.template)) {
     const counts = { green: 0, yellow: 0, red: 0 } as Record<string, number>
     for (const v of values) if (typeof v.light === 'string' && v.light in counts) counts[v.light]++
     const texts = values.map((v) => String(v.text ?? '').trim()).filter(Boolean).slice(0, 12)

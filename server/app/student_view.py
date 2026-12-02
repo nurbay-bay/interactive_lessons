@@ -1,6 +1,7 @@
 """Builds the lesson as a student may see it: no correct answers, no teacher-only data."""
 import copy
 
+from .games import GAMES, student_game
 from .grading import elem_key, shuffled
 
 # fields that reveal answers or are teacher-only
@@ -26,6 +27,9 @@ def student_lesson(lesson: dict, session_id: int) -> dict:
             stage.pop(f, None)
     L["printables"] = [p for p in L.get("printables", []) if p.get("kind") != "key"]
     L["tasks"] = {tid: student_task(t, session_id) for tid, t in L.get("tasks", {}).items()}
+    for item in L.get("interactives", {}).values():
+        if item.get("template") in GAMES:  # game params hold the answers: questions only (games.py)
+            item["params"] = student_game(item, session_id)
     return L
 
 

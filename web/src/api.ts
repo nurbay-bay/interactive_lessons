@@ -113,7 +113,7 @@ export type BoardStudent = {
 }
 export type Board = {
   session: { id: number; lesson_id: number; class_name: string; closed: boolean; pin: string; started_at: string; topic: T2 }
-  stages: { id: string; title: T2; minutes: number; teacher?: T2 | null; offline: boolean; health: { id: string; title: T2; template: string }[] }[]
+  stages: { id: string; title: T2; minutes: number; teacher?: T2 | null; offline: boolean; health: { id: string; title: T2; template: string }[]; games: { id: string; title: T2; template: string }[] }[]
   control: import('./lesson/control').Control
   tasks: BoardTask[]
   descriptors: { id: string; text: T2; points: number; objective: string }[]
@@ -148,6 +148,7 @@ export type ProjectorLive = {
   lights: Record<string, number>
   /** what students did in each interactive, without names */
   interactives: Record<string, unknown[]>
+  game: GameStats | null
 }
 export type ControlIn = {
   mode?: 'self' | 'teacher_led'
@@ -159,7 +160,22 @@ export type ControlIn = {
   seconds?: number
   pick?: boolean
   run?: string
+  game?: string
+  game_step?: 'reveal' | 'next' | 'end'
+  q?: number
+  leaderboard?: boolean
 }
+export type GameStats = {
+  answered: number
+  players: number
+  solution?: import('./lesson/control').GameReveal
+  right?: number
+  dist?: number[]
+  per_question?: (number | null)[]
+  avg_score?: number
+  top?: { name: string; score: number }[]
+}
+export type GameCheck = import('./lesson/control').GameReveal & { frac: number; ok: boolean; pts: number }
 
 export type CourseGrade = { grade: number; quarters: Record<string, number>; deviations: number; decisions_open: number }
 export type Deviation = {
@@ -211,7 +227,16 @@ export const api = {
   deletePlan: (id: number) => req(`/api/course/plans/${id}`, { method: 'DELETE' }),
   board: (sid: number) => req<Board>(`/api/sessions/${sid}/board`),
   // M5 teacher-led lesson (server/app/classroom.py)
-  live: (sid: number) => req<import('./lesson/control').Control>(`/api/sessions/${sid}/live`),
+  live: (sid: number, student_id?: number) =>
+    req<import('./lesson/control').Control>(`/api/sessions/${sid}/live${student_id ? `?student_id=${student_id}` : ''}`),
+  /** a game answer: live (with the class) → {accepted, score, words_ok?}; solo → the result at once */
+  game: (sid: number, student_id: number, item_id: string, q: number, answer: unknown, solo = false) =>
+    req<GameCheck & { accepted?: boolean; score?: number; solo_best?: number }>(`/api/sessions/${sid}/game`, {
+      method: 'POST',
+      body: JSON.stringify({ student_id, item_id, q, answer, solo }),
+    }),
+  previewGame: (data: unknown, item_id: string, q: number, answer: unknown) =>
+    req<GameCheck>('/api/preview/game', { method: 'POST', body: JSON.stringify({ data, item_id, q, answer }) }),
   control: (sid: number, body: ControlIn) =>
     req<import('./lesson/control').Control>(`/api/sessions/${sid}/control`, { method: 'POST', body: JSON.stringify(body) }),
   projector: (sid: number) => req<ProjectorData>(`/api/sessions/${sid}/projector`),

@@ -25,7 +25,16 @@ describe('interactives catalog', () => {
   it('converter checks', () => {
     const lesson = { interactives: {} }
     expect(checkInteractive(it_('fizminutka'), lesson).errors[0]).toMatch(/Неизвестный шаблон/)
-    expect(checkInteractive(it_('quiz_race'), lesson).warnings[0]).toMatch(/пока показывается/)
+    expect(checkInteractive(it_('quiz_race'), lesson).errors[0]).toMatch(/params.questions/)
+    const q = (correct: unknown) => it_('quiz_race', { questions: [{ text: 'a', options: ['x', 'y', 'z'], correct }] })
+    expect(checkInteractive(q(1), lesson).errors).toEqual([])
+    expect(checkInteractive(q([0, 2]), lesson).errors).toEqual([])
+    expect(checkInteractive(q(3), lesson).errors[0]).toMatch(/от 0 до 2/)
+    expect(checkInteractive(it_('true_false_race', { statements: [{ text: 'a', answer: 'да' }] }), lesson).errors[0]).toMatch(/true\/false/)
+    expect(checkInteractive(it_('odd_one_out', { rounds: [{ items: ['a', 'b', 'c'], odd: 5 }] }), lesson).errors[0]).toMatch(/odd/)
+    expect(checkInteractive(it_('crossword', { words: [{ answer: 'ab', clue: 'x' }] }), lesson).errors[0]).toMatch(/от 3 до 15 слов/)
+    expect(checkInteractive(it_('guess_picture', { rounds: [{ image: 'https://x/y.png', answers: ['a'] }] }), lesson).warnings[0]).toMatch(/без сети/)
+    expect(checkInteractive(it_('word_cloud', { words: 9 }), lesson).errors[0]).toMatch(/от 1 до 5/)
     expect(checkInteractive(it_('which_first'), lesson).errors[0]).toMatch(/3\+ событий/)
     expect(checkInteractive(it_('which_first'), { interactives: { t: timeline } }).errors).toEqual([])
     expect(checkInteractive(it_('abacus', { target: 57 }), lesson).errors).toEqual([])

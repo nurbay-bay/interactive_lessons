@@ -29,6 +29,9 @@
   (наборы упражнений, `runAt` — шаг по часам сервера), компоненты `Health`/`Reflections`/`Special`, `InteractiveView` (ученик),
   `ProjectorInteractive` (проектор). Сервер: `control.run` в `classroom.py`, рефлексия — `reflection_of` (сигнал + текст).
   Параметры шаблонов — таблица в `docs/lesson-format.md` §2.5. Тексты интерактивов не должны раскрывать ответы заданий.
+- Игры-разминки: `server/app/games.py` (вопросы как псевдо-задания → `grading.task_fraction`, вид без ответов для `student_view`,
+  раскладка кроссворда), живая игра — `control.game` + `POST /api/sessions/{sid}/game` в `classroom.py`; сайт — `interactives/GameQuestion`,
+  `Games` (в одиночку / оверлей с классом), `ProjectorGame`, `WordCloud`. Имена в рейтинге — только если учитель включил топ-5.
 - «Просмотр как ученик»: `teacher/LessonPreview.tsx` + `Player` с `preview` → `/api/preview/*` в `sessions.py` (ничего не сохраняется).
 
 ## Правила

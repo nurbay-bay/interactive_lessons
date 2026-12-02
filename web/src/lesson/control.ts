@@ -15,7 +15,14 @@ export type Control = {
   show?: 'stage' | 'live' | 'glossary'
   /** a health interactive the teacher started on every screen */
   run?: { id: string; at: string } | null
+  /** a warm-up game the class plays together (server: games.py) */
+  game?: GameState | null
+  /** only in the student's own /live: their score and, after «show the answer», their result */
+  me?: { score: number; answered: boolean; last?: GameReveal & { ok: boolean; frac: number; pts: number } }
 }
+export type GameState = { id: string; q: number; count: number; phase: 'question' | 'reveal' | 'end'; at: string; seconds: number; board: boolean }
+/** What a checked game answer shows: the solution (choice indices / order / pairs / text) or, for a crossword, which words are right. */
+export type GameReveal = { correct?: unknown; explain?: { ru: string; kz: string } | null; words_ok?: boolean[] }
 
 /** Server clock minus this computer's clock, ms (school PCs are often minutes off). */
 export const clockOffset = (c: Pick<Control, 'now'>, localNow = Date.now()) => Date.parse(c.now) - localNow

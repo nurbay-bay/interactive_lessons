@@ -12,7 +12,8 @@ import type { L10n, Lang, Lesson } from '../lesson/types'
 import { Markdown } from '../student/Markdown'
 import type { StudentTask } from '../student/TaskView'
 import { sendControl } from './controlApi'
-import { isHealth } from '../interactives/catalog'
+import { isGame, isHealth } from '../interactives/catalog'
+import { ProjectorGame } from '../interactives/ProjectorGame'
 import { HealthRun } from '../interactives/Health'
 import { ProjectorInteractive } from '../interactives/ProjectorInteractive'
 
@@ -108,9 +109,9 @@ export function Projector() {
   const stageCount = lesson?.stages.length ?? 0
 
   // keys: e.code, so the Russian/Kazakh keyboard layout does not matter
-  const healthIds = (lesson?.stages[c?.stage ?? 0]?.items ?? []).filter((id) => isHealth(lesson?.interactives[id]?.template ?? ''))
-  const ctl = useRef({ c, stageCount, send, healthIds })
-  ctl.current = { c, stageCount, send, healthIds }
+  const healthIds = (lesson?.stages[c?.stage ?? 0]?.items ?? []).filter((id) => isHealth(lesson?.interactives[id]?.template ?? '') || isGame(lesson?.interactives[id]?.template ?? ''))
+  const ctl = useRef({ c, stageCount, send, healthIds, lesson })
+  ctl.current = { c, stageCount, send, healthIds, lesson }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const { c, stageCount, send } = ctl.current
@@ -132,9 +133,11 @@ export function Projector() {
         KeyH: () => setBar((v) => (writeFlag('projector-bar', !v), !v)),
         Escape: () => setPickShown(false),
         Enter: () => {
+          const g = c.game
+          if (g) return send(g.phase === 'question' ? { game_step: 'reveal', q: g.q } : g.phase === 'reveal' ? { game_step: 'next', q: g.q } : { game: '' })
           if (c.run) return send({ run: '' })
           const id = ctl.current.healthIds[0]
-          if (id) send({ run: id })
+          if (id) send(isGame(ctl.current.lesson?.interactives[id]?.template ?? '') ? { game: id } : { run: id })
         },
       }
       const fn = act[e.code]
@@ -150,6 +153,7 @@ export function Projector() {
   const tx = (v?: L10n | null) => v?.[lang] ?? ''
   const stage = lesson.stages[c.stage]
   const running = c.run && lesson.interactives[c.run.id] ? c.run : null
+  const game = c.game && lesson.interactives[c.game.id] ? c.game : null
 
   return (
     <div className={`projector ${contrast ? 'contrast' : ''}`}>
@@ -170,14 +174,16 @@ export function Projector() {
       {c.locked && <div className="pj-attention-note">👀 {t('cl.attentionProj')}</div>}
 
       <main className="pj-body">
-        {running ? (
+        {game ? (
+          <ProjectorGame item={lesson.interactives[game.id]} game={game} stats={live.game} present={live.present} lang={lang} offset={offset} send={send} />
+        ) : running ? (
           <HealthRun key={running.at} item={lesson.interactives[running.id]} lang={lang} startedAt={Date.parse(running.at)} offset={offset} big />
         ) : c.show === 'live' ? (
           <LiveView lesson={lesson} live={live} lang={lang} />
         ) : c.show === 'glossary' ? (
           <GlossaryView lesson={lesson} lang={lang} />
         ) : (
-          <StageView lesson={lesson} index={c.stage} lang={lang} values={live.interactives ?? {}} onRun={(id) => send({ run: id })} />
+          <StageView lesson={lesson} index={c.stage} lang={lang} values={live.interactives ?? {}} onRun={(id) => send(isGame(lesson.interactives[id]?.template ?? '') ? { game: id } : { run: id })} sid={sid} />
         )}
       </main>
 
@@ -293,8 +299,8 @@ function LessonClock({ started, duration, offset }: { started: string; duration:
   )
 }
 
-function StageView(props: { lesson: PLesson; index: number; lang: Lang; values: Record<string, unknown[]>; onRun: (id: string) => void }) {
-  const { lesson, index, lang, values, onRun } = props
+function StageView(props: { lesson: PLesson; index: number; lang: Lang; values: Record<string, unknown[]>; onRun: (id: string) => void; sid: number }) {
+  const { lesson, index, lang, values, onRun, sid } = props
   const { t } = useTranslation()
   const tx = (v?: L10n | null) => v?.[lang] ?? ''
   const st = lesson.stages[index]
@@ -320,7 +326,7 @@ function StageView(props: { lesson: PLesson; index: number; lang: Lang; values: 
         lesson.tasks[id] ? (
           <PTask key={id} task={lesson.tasks[id]} lang={lang} />
         ) : (
-          <ProjectorInteractive key={id} item={lesson.interactives[id]} lesson={lesson} lang={lang} values={values[id] ?? []} onRun={() => onRun(id)} />
+          <ProjectorInteractive key={id} item={lesson.interactives[id]} lesson={lesson} lang={lang} values={values[id] ?? []} onRun={() => onRun(id)} storeKey={`bilimall:cloud:${sid}:${id}`} />
         ),
       )}
       {empty && <p className="muted">{t('cl.noContent')}</p>}

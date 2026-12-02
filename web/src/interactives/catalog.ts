@@ -6,15 +6,15 @@ export type Kind = 'warmup' | 'reflection' | 'health' | 'special'
 
 export const TEMPLATES: Record<string, { kind: Kind; ready: boolean; icon: string }> = {
   // warm-ups and games
-  quiz_race: { kind: 'warmup', ready: false, icon: '🏁' },
-  true_false_race: { kind: 'warmup', ready: false, icon: '✅' },
-  odd_one_out: { kind: 'warmup', ready: false, icon: '🧩' },
-  match_race: { kind: 'warmup', ready: false, icon: '🔗' },
-  order_race: { kind: 'warmup', ready: false, icon: '🔢' },
+  quiz_race: { kind: 'warmup', ready: true, icon: '🏁' },
+  true_false_race: { kind: 'warmup', ready: true, icon: '✅' },
+  odd_one_out: { kind: 'warmup', ready: true, icon: '🧩' },
+  match_race: { kind: 'warmup', ready: true, icon: '🔗' },
+  order_race: { kind: 'warmup', ready: true, icon: '🔢' },
   which_first: { kind: 'warmup', ready: true, icon: '⏳' },
-  word_cloud: { kind: 'warmup', ready: false, icon: '☁️' },
-  guess_picture: { kind: 'warmup', ready: false, icon: '🖼️' },
-  crossword: { kind: 'warmup', ready: false, icon: '✏️' },
+  word_cloud: { kind: 'warmup', ready: true, icon: '☁️' },
+  guess_picture: { kind: 'warmup', ready: true, icon: '🖼️' },
+  crossword: { kind: 'warmup', ready: true, icon: '✏️' },
   // reflection
   traffic_light: { kind: 'reflection', ready: true, icon: '🚦' },
   three_two_one: { kind: 'reflection', ready: true, icon: '3️⃣' },
@@ -33,6 +33,9 @@ export const TEMPLATES: Record<string, { kind: Kind; ready: boolean; icon: strin
   inventor_lab: { kind: 'special', ready: true, icon: '💡' },
 }
 
+/** Games the class plays together (server: games.py): the answers stay on the server. */
+export const GAMES = ['quiz_race', 'true_false_race', 'odd_one_out', 'order_race', 'match_race', 'guess_picture', 'crossword']
+export const isGame = (template: string) => GAMES.includes(template)
 export const isHealth = (template: string) => TEMPLATES[template]?.kind === 'health'
 export const isReflection = (template: string) => TEMPLATES[template]?.kind === 'reflection'
 export const iconOf = (template: string) => TEMPLATES[template]?.icon ?? '🎲'
@@ -201,6 +204,88 @@ export function checkInteractive(item: Interactive, lesson: Pick<Lesson, 'intera
         const o = (part ?? {}) as { name?: unknown; options?: unknown }
         if (!isText(o.name) || !Array.isArray(o.options) || o.options.length < 2) errors.push(`params.parts[${i + 1}]: нужны name и options (2+ варианта)`)
       })
+      break
+    case 'quiz_race': {
+      const qs = list('questions')
+      if (!qs) errors.push('params.questions: нужен список вопросов [{text, options: [...], correct: 0}]')
+      qs?.forEach((x, i) => {
+        const o = (x ?? {}) as { text?: unknown; options?: unknown[]; correct?: unknown }
+        const n = Array.isArray(o.options) ? o.options.length : 0
+        const right = Array.isArray(o.correct) ? o.correct : [o.correct ?? 0]
+        if (!isText(o.text)) errors.push(`params.questions[${i + 1}].text: нужен текст вопроса`)
+        if (n < 2 || n > 6) errors.push(`params.questions[${i + 1}].options: от 2 до 6 вариантов`)
+        else if (!right.length || right.some((c) => !Number.isInteger(Number(c)) || Number(c) < 0 || Number(c) >= n))
+          errors.push(`params.questions[${i + 1}].correct: номер верного варианта от 0 до ${n - 1} (или список номеров)`)
+      })
+      break
+    }
+    case 'true_false_race': {
+      const st = list('statements')
+      if (!st) errors.push('params.statements: нужен список [{text: {ru, kz}, answer: true}]')
+      st?.forEach((x, i) => {
+        const o = (x ?? {}) as { text?: unknown; answer?: unknown }
+        if (!isText(o.text) || typeof o.answer !== 'boolean') errors.push(`params.statements[${i + 1}]: нужны text и answer: true/false`)
+      })
+      break
+    }
+    case 'odd_one_out': {
+      const r = list('rounds')
+      if (!r) errors.push('params.rounds: нужен список [{items: [4 варианта], odd: 2, why: {ru, kz}}]')
+      r?.forEach((x, i) => {
+        const o = (x ?? {}) as { items?: unknown[]; odd?: unknown }
+        const n = Array.isArray(o.items) ? o.items.length : 0
+        if (n < 3 || n > 6) errors.push(`params.rounds[${i + 1}].items: от 3 до 6 вариантов`)
+        else if (!Number.isInteger(Number(o.odd)) || Number(o.odd) < 0 || Number(o.odd) >= n) errors.push(`params.rounds[${i + 1}].odd: номер лишнего от 0 до ${n - 1}`)
+      })
+      break
+    }
+    case 'order_race': {
+      const r = list('rounds')
+      if (!r) errors.push('params.rounds: нужен список [{text, items: [в правильном порядке]}]')
+      r?.forEach((x, i) => {
+        const n = Array.isArray((x as { items?: unknown[] })?.items) ? (x as { items: unknown[] }).items.length : 0
+        if (n < 3 || n > 8) errors.push(`params.rounds[${i + 1}].items: от 3 до 8 элементов в правильном порядке`)
+      })
+      break
+    }
+    case 'match_race': {
+      const r = list('rounds')
+      if (!r) errors.push('params.rounds: нужен список [{text, pairs: [{left, right}]}]')
+      r?.forEach((x, i) => {
+        const pairs = (x as { pairs?: { left?: unknown; right?: unknown }[] })?.pairs
+        if (!Array.isArray(pairs) || pairs.length < 2 || pairs.length > 8 || pairs.some((pr) => !isText(pr?.left) || !isText(pr?.right)))
+          errors.push(`params.rounds[${i + 1}].pairs: от 2 до 8 пар {left, right}`)
+      })
+      break
+    }
+    case 'guess_picture': {
+      const r = list('rounds')
+      if (!r) errors.push('params.rounds: нужен список [{emoji: "🖥️" или image: https://…, hint: {ru, kz}, answers: {ru: [...], kz: [...]}}]')
+      r?.forEach((x, i) => {
+        const o = (x ?? {}) as { emoji?: unknown; image?: unknown; answers?: unknown; answer?: unknown }
+        if (!o.emoji && !o.image) errors.push(`params.rounds[${i + 1}]: нужен emoji или image`)
+        if (!o.answers && !o.answer) errors.push(`params.rounds[${i + 1}].answers: нужны верные ответы`)
+        if (typeof o.image === 'string' && /^https?:/.test(o.image)) warnings.push(`params.rounds[${i + 1}].image: картинка из интернета не покажется без сети`)
+      })
+      break
+    }
+    case 'crossword': {
+      const w = list('words')
+      if (!w) errors.push('params.words: нужен список [{answer: {ru, kz}, clue: {ru, kz}}]')
+      else if (w.length < 3 || w.length > 15) errors.push('params.words: от 3 до 15 слов')
+      w?.forEach((x, i) => {
+        const o = (x ?? {}) as { answer?: unknown; clue?: unknown }
+        if (!isText(o.answer) || !isText(o.clue)) errors.push(`params.words[${i + 1}]: нужны answer и clue`)
+        else for (const lang of ['ru', 'kz'] as const) {
+          const a = txt(o.answer, lang).replace(/[^0-9A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі]/g, '')
+          if (a.length < 2 || a.length > 15) errors.push(`params.words[${i + 1}].answer (${lang}): слово от 2 до 15 букв`)
+        }
+      })
+      break
+    }
+    case 'word_cloud':
+      if (p.prompt !== undefined && !isText(p.prompt)) errors.push('params.prompt: нужен текст {ru, kz}')
+      if (p.words !== undefined && !(Number(p.words) >= 1 && Number(p.words) <= 5)) errors.push('params.words: от 1 до 5 слов на ученика')
       break
   }
   return { errors, warnings }

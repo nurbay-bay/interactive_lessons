@@ -427,3 +427,20 @@ def preview_result(body: PreviewResultIn):
         for tid, x in body.attempts.items()
     }
     return compute_result(body.data, attempts)
+
+
+class PreviewGameIn(BaseModel):
+    data: dict
+    item_id: str
+    q: int
+    answer: Any = None
+
+
+@router.post("/preview/game")
+def preview_game(body: PreviewGameIn):
+    """A game in «view as student»: played alone, checked at once."""
+    from .classroom import game_answer_core
+
+    _check_lesson(body.data)
+    _, reveal, frac, pts = game_answer_core(PREVIEW_SID, body.data, body.item_id, body.q, body.answer, True, None, datetime.utcnow())
+    return {"frac": frac, "ok": frac >= 1, "pts": pts, **reveal}

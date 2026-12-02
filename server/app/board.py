@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from .classroom import HEALTH, control_out, reflection_of
+from .games import GAMES
 from .db import get_session
 from .grading import AUTO_TYPES, MACHINE_CHECKED
 from .models import Attempt, Grade, Lesson, LessonSession, SchoolClass, SessionPresence, Student
@@ -96,7 +97,9 @@ def board(sid: int, db: Session = Depends(get_session)):
         "stages": [{"id": x["id"], "title": x["title"], "minutes": x.get("minutes", 0), "teacher": x.get("teacher"),
                     "offline": bool(x.get("offline")),
                     "health": [{"id": i, "title": inter[i]["title"], "template": inter[i]["template"]}
-                               for i in x.get("items", []) if inter.get(i, {}).get("template") in HEALTH]}
+                               for i in x.get("items", []) if inter.get(i, {}).get("template") in HEALTH],
+                    "games": [{"id": i, "title": inter[i]["title"], "template": inter[i]["template"]}
+                              for i in x.get("items", []) if inter.get(i, {}).get("template") in GAMES]}
                    for x in data.get("stages", [])],
         "control": control_out(s, data),
         "tasks": tasks,

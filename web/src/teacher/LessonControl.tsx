@@ -106,6 +106,34 @@ export function LessonControl({ sid, board, lang, onChange }: { sid: number; boa
           )}
         </div>
       )}
+      {((cur?.games.length ?? 0) > 0 || c.game) && (
+        <div className="lc-row">
+          {c.game ? (
+            <>
+              <b>
+                🏁 {stages.flatMap((s) => s.games).find((g) => g.id === c.game?.id)?.title[lang]} ·{' '}
+                {c.game.phase === 'end' ? t('gm.results') : t('gm.question', { n: c.game.q + 1, m: c.game.count })}
+              </b>
+              {c.game.phase === 'question' && <button onClick={() => send({ game_step: 'reveal', q: c.game!.q })}>👁 {t('gm.reveal')}</button>}
+              {c.game.phase === 'reveal' && (
+                <button className="primary" onClick={() => send({ game_step: 'next', q: c.game!.q })}>
+                  {c.game.q + 1 >= c.game.count ? `🏁 ${t('gm.results')}` : `${t('gm.nextQ')} ▶`}
+                </button>
+              )}
+              {c.game.phase === 'end' && (
+                <button onClick={() => send({ leaderboard: !c.game!.board })}>🏆 {c.game.board ? t('gm.hideTop') : t('gm.showTop')}</button>
+              )}
+              <button onClick={() => send({ game: '' })}>■ {t('ia.stop')}</button>
+            </>
+          ) : (
+            cur?.games.map((g) => (
+              <button key={g.id} onClick={() => send({ game: g.id })} title={t('gm.playAllHint')}>
+                ▶ {iconOf(g.template)} {g.title[lang]}
+              </button>
+            ))
+          )}
+        </div>
+      )}
       {note && <p className="error" style={{ margin: 0 }}>{note}</p>}
       {cur?.teacher?.[lang] && (
         <details className="lc-note">

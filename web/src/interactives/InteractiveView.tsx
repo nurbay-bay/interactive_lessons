@@ -3,7 +3,9 @@ import './interactives.css'
 import { useTranslation } from 'react-i18next'
 import { Bilgek } from '../Bilgek'
 import type { Interactive, Lang, Lesson } from '../lesson/types'
-import { TEMPLATES, isHealth, isReflection, txt } from './catalog'
+import { TEMPLATES, isGame, isHealth, isReflection, txt } from './catalog'
+import { GameCard, type GameApi } from './Games'
+import { WordCloudInput } from './WordCloud'
 import { HealthCard } from './Health'
 import { ReflectionView } from './Reflections'
 import { Abacus, InventorLab, Timeline, WhichFirst } from './Special'
@@ -14,10 +16,14 @@ export function InteractiveView(props: {
   lang: Lang
   saved?: unknown
   onSave: (v: unknown) => Promise<unknown>
+  /** games: how answers reach the server (none in a ZIP lesson) */
+  gameApi?: GameApi
 }) {
-  const { item, lesson, lang, saved, onSave } = props
+  const { item, lesson, lang, saved, onSave, gameApi } = props
   const { t } = useTranslation()
   if (isHealth(item.template)) return <HealthCard item={item} lang={lang} />
+  if (isGame(item.template)) return <GameCard item={item} lang={lang} api={gameApi} saved={saved} />
+  if (item.template === 'word_cloud') return <WordCloudInput item={item} lang={lang} saved={saved} onSave={onSave} />
   if (isReflection(item.template)) return <ReflectionView item={item} lang={lang} saved={saved} onSave={onSave} />
   switch (item.template) {
     case 'abacus':

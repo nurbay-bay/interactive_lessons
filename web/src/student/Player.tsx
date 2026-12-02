@@ -22,6 +22,7 @@ import { clockOffset, stageOpen, type Control } from '../lesson/control'
 import { AttentionOverlay, TimerPill } from './ClassControl'
 import { InteractiveView } from '../interactives/InteractiveView'
 import { HealthOverlay } from '../interactives/Health'
+import { GameOverlay, type GameApi } from '../interactives/Games'
 import { ResultsExport } from './ResultsExport'
 import { makeResultFile } from './resultFile'
 import { readStudent } from './session'
@@ -176,12 +177,13 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
   const [control, setControl] = useState<Control | null>(null)
   const [offset, setOffset] = useState(0)
   const ready = !!lesson
+  const gameOn = !!control?.game
   const followTeacher = !preview && !pack && !!studentId
   useEffect(() => {
     if (!followTeacher || !ready) return
     let stop = false
     const poll = () =>
-      api.live(sid).then(
+      api.live(sid, studentId).then(
         (c) => {
           if (stop) return
           setOffset(clockOffset(c))
@@ -192,18 +194,31 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
         () => !stop && setControl(null),
       )
     poll()
-    const timer = setInterval(poll, 3000)
+    const timer = setInterval(poll, gameOn ? 1500 : 3000) // a class game needs quicker news
     return () => {
       stop = true
       clearInterval(timer)
     }
-  }, [followTeacher, ready, sid])
+  }, [followTeacher, ready, sid, studentId, gameOn])
   const ledStage = control?.mode === 'teacher_led' ? control.stage : null
   useEffect(() => {
     if (ledStage === null || !ready) return
     setStage(ledStage) // the teacher opened a stage (or took over the lesson): everyone goes there
     window.scrollTo({ top: 0 })
   }, [ledStage, ready])
+
+  // games: answers are checked by the server (preview: nothing stored; ZIP / no connection: no games)
+  const gameApi: GameApi | undefined = pack || netDown
+    ? undefined
+    : preview
+      ? { solo: (id, q, a) => api.previewGame(preview.data, id, q, a) }
+      : studentId
+        ? {
+            solo: (id, q, a) => api.game(sid, studentId, id, q, a, true),
+            saveBest: (id, score) => api.game(sid, studentId, id, -1, { score }, true),
+            live: (id, q, a) => api.game(sid, studentId, id, q, a),
+          }
+        : undefined
 
   const showResult = useCallback(() => {
     if (!student || !lesson) return
@@ -381,7 +396,7 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
                   storageKey={storageKey(id)}
                 />
               ) : lesson.interactives[id] ? (
-                <InteractiveView key={id} item={lesson.interactives[id]} lesson={lesson} lang={lang} onSave={(v) => saveInteractive(id, v)} saved={attempts[id]?.answer} />
+                <InteractiveView key={id} item={lesson.interactives[id]} lesson={lesson} lang={lang} onSave={(v) => saveInteractive(id, v)} saved={attempts[id]?.answer} gameApi={gameApi} />
               ) : null,
             )}
             {stage === stages.length - 1 && lesson.differentiation && lesson.differentiation.star.length > 0 && (
@@ -451,7 +466,9 @@ export function Player({ preview, pack }: { preview?: { data: Lesson; key: strin
         )}
       </aside>
     </div>
-    {control?.run && lesson.interactives[control.run.id] ? (
+    {control?.game && lesson.interactives[control.game.id] && gameApi?.live ? (
+      <GameOverlay item={lesson.interactives[control.game.id]} game={control.game} me={control.me} lang={lang} offset={offset} api={gameApi} />
+    ) : control?.run && lesson.interactives[control.run.id] ? (
       <HealthOverlay key={control.run.at} item={lesson.interactives[control.run.id]} lang={lang} at={control.run.at} offset={offset} />
     ) : (
       control?.locked && !closed && <AttentionOverlay />
