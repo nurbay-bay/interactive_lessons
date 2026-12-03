@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { buildKsp, kspFileName } from '../ksp/model'
 import { DEFAULT_TITLES, defaultProfile, isCustom, newId, type DocLang, type KspProfile, type Section } from '../ksp/profile'
@@ -12,7 +11,6 @@ import { Icon } from '../ui/Icon'
 /** Settings → КСП profiles: per school, which parts of the plan go to Word, their order and names. */
 export function KspProfiles() {
   const { t } = useTranslation()
-  const nav = useNavigate()
   const { state, setState, error } = useKspProfiles()
   const [cur, setCur] = useState('')
   const [dirty, setDirty] = useState(false)
@@ -58,7 +56,6 @@ export function KspProfiles() {
   return (
     <div className="page wide">
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
-        <button onClick={() => nav('/teacher')}>← {t('back')}</button>
         <h2 style={{ margin: 0, flex: 1 }}>{t('k.profiles')}</h2>
         <button onClick={tryOnExample} title={t('k.tryHint')}><Icon e="📄" /> {t('k.try')}</button>
         <button className="primary" disabled={!dirty} onClick={save}><Icon e="💾" /> {t('t.save')}</button>

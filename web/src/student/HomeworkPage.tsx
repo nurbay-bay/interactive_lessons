@@ -1,7 +1,7 @@
 /** Homework of one lesson (M5): text, online tasks with auto-check, photos/files for the teacher, the teacher's verdict. */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
 import { ageMode, api, type AttemptOut, type StudentHw } from '../api'
 import type { Lang, Lesson } from '../lesson/types'
 import { fmtDate, shrinkImage, STATUS_ICON } from './homework'
@@ -100,9 +100,6 @@ export function HomeworkPage() {
   const needsSend = home.upload || home.rubric.length > 0
   return (
     <div className="page hw-page">
-      <Link to="/student">
-        <button>← {t('back')}</button>
-      </Link>
       <h2>
         <Icon e="🏠" /> {tx(home.title)}
         <span className={`pill hw-${hw.status}`} style={{ marginLeft: 10, fontSize: '0.6em', verticalAlign: 'middle' }}>

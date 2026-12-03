@@ -8,7 +8,7 @@
 import qrcode from 'qrcode-generator'
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { api } from '../api'
 import type { L10n, Lang, Lesson, Task } from '../lesson/types'
 import { Markdown } from '../student/Markdown'
@@ -19,7 +19,6 @@ type Ctx = { sid: number; className: string; students: string[]; site: string }
 
 export function PrintView() {
   const { t } = useTranslation()
-  const nav = useNavigate()
   const { id, sid } = useParams()
   const [lesson, setLesson] = useState<Lesson | null>(null)
   const [ctx, setCtx] = useState<Ctx | null>(null)
@@ -61,7 +60,6 @@ export function PrintView() {
     <div className="print-page">
       <div className="page wide no-print">
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button onClick={() => nav(-1)}>← {t('back')}</button>
           <h2 style={{ margin: 0, flex: 1 }}>
             <Icon e="🖨️" /> {t('pr.title')} · {lesson.meta.topic.ru}
             {ctx && ` · ${ctx.className}`}

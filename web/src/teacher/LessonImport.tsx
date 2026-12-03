@@ -52,7 +52,6 @@ export function LessonImport() {
   return (
     <div className="page wide">
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
-        <button onClick={() => nav('/teacher')}>← {t('back')}</button>
         <h2 style={{ margin: 0, flex: 1 }}>{lessonId ? t('t.editLesson') : t('t.pasteLesson')}</h2>
         {!src && <button onClick={() => setSrc(exampleLesson)}>{t('t.loadExample')}</button>}
         {result && result.issues.length > 0 && (

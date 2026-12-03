@@ -50,7 +50,6 @@ export function SessionBoard() {
   return (
     <div className="page wide">
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-        <button onClick={() => nav('/teacher')}>← {t('back')}</button>
         <h2 style={{ margin: 0, flex: 1 }}>
           {board.session.class_name} · {board.session.topic[lang]}
         </h2>

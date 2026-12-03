@@ -120,9 +120,6 @@ export function CourseGradeView() {
   return (
     <div className="page wide">
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-        <Link to="/teacher/course">
-          <button>← {t('back')}</button>
-        </Link>
         <h2 style={{ margin: 0, flex: 1 }}>
           {grade} {t('t.gradeShort')} · {t('c.title')}
         </h2>

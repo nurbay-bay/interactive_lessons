@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { ageMode, api, type ClassItem, type SessionItem, type StudentItem, type TodoOut } from './api'
 import { Bilgek } from './Bilgek'
 import { setLang } from './i18n'
@@ -21,12 +21,34 @@ import { Achievements } from './student/Achievements'
 import { MobileMarks } from './teacher/MobileMarks'
 import { Reports } from './teacher/Reports'
 import { TeacherHome } from './teacher/TeacherHome'
+import { ArrowLeft } from 'lucide-react'
 import { Icon } from './ui/Icon'
 
 type Theme = 'auto' | 'light' | 'dark' | 'projector'
 
+/** Куда ведёт «Назад» с каждой страницы (null — это верхний уровень). */
+// eslint-disable-next-line react-refresh/only-export-components
+export function parentOf(path: string): string | null {
+  const p = path.replace(/\/+$/, '') || '/'
+  if (p === '/') return null
+  const m = (re: RegExp) => p.match(re)
+  let r: RegExpMatchArray | null
+  if ((r = m(/^\/teacher\/session\/([^/]+)\/(print|projector)$/))) return '/teacher/session/' + r[1]
+  if ((r = m(/^\/teacher\/lessons\/([^/]+)\/preview$/))) return '/teacher/lessons/' + r[1]
+  if (p === '/teacher/preview') return '/teacher/import'
+  if (/^\/teacher\/course\/[^/]+$/.test(p)) return '/teacher/course'
+  if (p === '/teacher') return '/'
+  if (p.startsWith('/teacher')) return '/teacher'
+  if (p === '/pack/play') return '/pack'
+  if (p === '/play/' || p.startsWith('/play/') || p.startsWith('/hw/')) return '/student'
+  if (p === '/m' || p.startsWith('/m/')) return null
+  return '/'
+}
+
 function TopBar() {
   const { t, i18n } = useTranslation()
+  const loc = useLocation()
+  const parent = parentOf(loc.pathname)
   const [theme, setTheme] = useState<Theme>(() => {
     try {
       return (localStorage.getItem('theme') as Theme) || 'auto'
@@ -48,6 +70,11 @@ function TopBar() {
   const icon = { auto: '🌓', light: '☀️', dark: '🌙', projector: '📽️' }[theme]
   return (
     <header className="topbar">
+      {parent && (
+        <Link to={parent} className="topback" aria-label={t('back')}>
+          <button type="button"><ArrowLeft size="1.1em" className="ico" /> <span className="topback-text">{t('back')}</span></button>
+        </Link>
+      )}
       <Link to="/" className="logo" style={{ textDecoration: 'none' }}>
         Bilim<span>All</span>
       </Link>
@@ -138,7 +165,7 @@ function StudentLogin() {
       )}
       {cls && !who && (
         <>
-          <button onClick={() => setCls(null)}>← {t('back')}</button>
+          <button onClick={() => setCls(null)}><ArrowLeft size="1em" className="ico" /> {t('back')}</button>
           <h2>
             {cls.name} · {t('chooseName')}
           </h2>
@@ -159,7 +186,7 @@ function StudentLogin() {
           }}
           style={{ display: 'grid', gap: 12, maxWidth: 320 }}
         >
-          <button type="button" onClick={() => { setWho(null); setPin(''); setError('') }}>← {t('back')}</button>
+          <button type="button" onClick={() => { setWho(null); setPin(''); setError('') }}><ArrowLeft size="1em" className="ico" /> {t('back')}</button>
           <h2 style={{ margin: 0 }}>{who.full_name}</h2>
           <label>{t('enterPin')}</label>
           <input inputMode="numeric" maxLength={4} autoFocus value={pin} onChange={(e) => setPin(e.target.value)} />
