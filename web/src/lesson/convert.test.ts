@@ -139,3 +139,15 @@ describe('HTML lesson (10 кл., основы CSS)', () => {
     expect(errors(bad).some((e) => e.message.includes('p..important'))).toBe(true)
   })
 })
+
+describe('Robot lesson (4 кл., датчик расстояния)', () => {
+  const rb = readFileSync(resolve(__dirname, '../../../docs/examples/4-q2-distance-sensor-robot.lesson.md'), 'utf8').replace(/\r\n/g, '\n')
+  it('converts without errors: the reference programs pass the checks', () => {
+    const res = convertLesson(rb)
+    expect(res.issues.filter((i) => i.level === 'error')).toEqual([])
+  })
+  it('catches a reference program that does not pass', () => {
+    const res = convertLesson(rb.replace('b: 20}}', 'b: 40}}'))
+    expect(res.issues.some((i) => i.message.includes('Эталонное решение'))).toBe(true)
+  })
+})

@@ -22,6 +22,8 @@ import {
 import { canonicalFn, expandRange, normAddr, parseAddr, shiftFormula } from '../tools/excel/engine.ts'
 import { parseHtml, runChecks as runHtmlChecks, type HtmlCheck } from '../tools/html/check.ts'
 import { selectAll } from 'css-select'
+import type { RobotCheck } from '../tools/robot/check.ts'
+import { robotChecks, robotSolution } from '../tools/robot/lesson.ts'
 import { CHART_TYPES, configCells, rawOf, runChecks, type ExcelChart, type ExcelCheck, type ExcelConfig } from '../tools/excel/check.ts'
 
 type RawBlock = { type: string; id?: string; startLine: number; body: string }
@@ -270,6 +272,9 @@ function parseTask(ctx: Ctx, id: string, b: Obj): Task {
       } else if (t.tool === 'html') {
         t.checks = htmlChecks(ctx, b.checks, t.points)
         t.solution = htmlSolution(ctx, b.solution, t.checks as HtmlCheck[])
+      } else if (t.tool === 'robot') {
+        t.checks = robotChecks(ctx, b.checks, t.points, t.config, splitPoints)
+        t.solution = robotSolution(ctx, b.solution, t.checks as RobotCheck[], t.config)
       } else {
         t.checks = b.checks
         ctx.warn(`Инструмент «${t.tool ?? '?'}» появится на следующих этапах; пока задание только сохраняется`)

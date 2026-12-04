@@ -13,10 +13,13 @@ _TOOL_PUBLIC = {
     "python": ("input", "output", "expr", "expect"),
     "excel": ("set",),
     "html": ("selector", "property", "value", "text", "min", "max", "attr"),
+    "robot": ("field", "min", "max", "text", "within", "rotations"),
 }
 _TOOL_ALWAYS = {
     "excel": ("cell", "uses", "absolute", "chart", "range"),
     "html": ("selector", "property"),
+    # the task itself: where to arrive, which blocks are required
+    "robot": ("zone", "zones", "must", "forbid"),
 }
 
 

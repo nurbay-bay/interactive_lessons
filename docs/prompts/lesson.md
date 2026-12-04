@@ -146,6 +146,21 @@ options:                       # single/multi
   `background-color`) — короткая запись ученика (`padding: 16px`, `border: 2px solid red`, `background: red`) засчитается.
   Обязательно блок `solution: {html: |, css: |}` — эталонная страница, на которой проходят все checks (платформа это проверит).
   Строки с двоеточием внутри текста (например `display: flex`) бери в кавычки
+- `tool` + `tool: robot` (если в «Доступных инструментах» есть robot) — виртуальный робот, программа из блоков.
+  Робот: моторы A (левый) и B (правый), C — датчик цвета (в пол), D — расстояния (вперёд), E — касания, F — средний мотор.
+  Поле в сантиметрах (x вправо, y вниз, angle 0 — вверх, по часовой), радиус робота 8,5 см:
+  `config: {field: {preset: empty|line|maze|ring|traffic, walls: [[x1,y1,x2,y2]], zones: [{id, x, y, w, h, color}], pins: [[x,y]], start: {x, y, angle}}, time: 60, attempts: 3}`
+  (empty 200×150, старт {x: 100, y: 125, angle: 0}; зона `finish` есть в line, maze, traffic). Без этих названий производителей: LEGO, SPIKE.
+  Команды: `{op: move, dir: forward|backward, value: 50, unit: cm|rot|deg|s}` · `{op: turn, dir: left|right, value: 90}` ·
+  `{op: start, dir: forward}` · `{op: stop}` · `{op: tank, left: 30, right: 50}` · `{op: speed, value: 50}` ·
+  `{op: motor, dir: cw|ccw, value: 3, unit: rot}` · `{op: wait, value: 1}` · `{op: wait_until, cond: ...}` · `{op: repeat, times: 4, do: [...]}` ·
+  `{op: forever, do: [...]}` · `{op: until, cond: ..., do: [...]}` · `{op: if, cond: ..., then: [...], else: [...]}` · `{op: say, value: ...}` · `{op: beep}`.
+  Условия: `{op: lt|gt|eq, a: {op: distance}, b: 20}` · `{op: is_color, color: red}` · `{op: pressed}` · `{op: and|or, a, b}` · `{op: not, a}`.
+  `checks:` `zone` (zone: finish) · `visit` (zones) · `distance` (min, max — сколько см осталось до препятствия) · `no_bumps` · `red_light` ·
+  `pins` (min) · `in_ring` · `on_line` · `motor` (rotations) · `say` (text) · `blocks` (must, forbid, max) · `finished`;
+  у проверки `points`, `hidden: true`, `field` (другая расстановка — только для этой проверки). Сумма points = points задания.
+  Обязательно блок `solution: {program: [...]}` — платформа проедет его и проверит, что задание выполнимо.
+  Задание с датчиком проверяй ещё и скрытой проверкой с другим `field`
 
 ```
 # interactive w1

@@ -22,6 +22,9 @@ export async function checkOffline(task: TaskLike, entry: KeyEntry | undefined, 
     } else if (task.tool === 'html') {
       const { runChecks } = await import('../tools/html/check')
       res = await runChecks(answer as never, entry.checks as never, config as never)
+    } else if (task.tool === 'robot') {
+      const { runChecks } = await import('../tools/robot/check')
+      res = runChecks(answer as never, entry.checks as never, config as never)
     } else throw new Error('tool_not_supported_yet')
     return offlineToolAttempt(task, answer, res as never, prev)
   }

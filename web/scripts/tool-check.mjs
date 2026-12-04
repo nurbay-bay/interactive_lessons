@@ -1,7 +1,7 @@
-// Server-side checker for JavaScript tools (excel, html): the same check code the browser tool ships with.
+// Server-side checker for JavaScript tools (excel, html, robot): the same check code the browser tool ships with.
 // Usage: echo '{"tool": "excel", "answer": {...}, "checks": [...], "config": {...}}' | node --experimental-strip-types scripts/tool-check.mjs
 // Prints {"results": [...], "points": n, "max": n} on stdout.
-const TOOLS = { excel: '../src/tools/excel/check.ts', html: '../src/tools/html/check.ts' }
+const TOOLS = { excel: '../src/tools/excel/check.ts', html: '../src/tools/html/check.ts', robot: '../src/tools/robot/check.ts' }
 
 const chunks = []
 for await (const c of process.stdin) chunks.push(c)

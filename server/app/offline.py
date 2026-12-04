@@ -70,7 +70,7 @@ def offline_key(lesson: dict, session_id: int) -> dict:
     for tid, task in (lesson.get("tasks") or {}).items():
         if task["type"] in AUTO_TYPES:
             out[tid] = {"g": _grading(task, session_id), "r": reveal(task)}
-        elif task["type"] == "tool" and task.get("tool") in ("python", "excel", "html"):
+        elif task["type"] == "tool" and task.get("tool") in ("python", "excel", "html", "robot"):
             out[tid] = {"checks": task.get("checks") or []}
     return obfuscate(out)
 

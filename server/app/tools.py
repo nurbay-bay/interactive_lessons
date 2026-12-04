@@ -1,7 +1,7 @@
 """Server-side checking of tool tasks. Python: student code runs inside Pyodide
 (WebAssembly) in a separate Node process — sandboxed from the teacher's PC and killed
 on timeout. The checker script lives with the web tool: web/scripts/python-check.mjs.
-Excel / HTML: the browser tool's own check code (web/src/tools/<tool>/check.ts) runs in
+Excel / HTML / robot: the browser tool's own check code (web/src/tools/<tool>/check.ts) runs in
 Node via web/scripts/tool-check.mjs, so the browser and the server never disagree."""
 import json
 import shutil
@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PYTHON_CHECKER = ROOT / "web" / "scripts" / "python-check.mjs"
 JS_CHECKER = ROOT / "web" / "scripts" / "tool-check.mjs"
-JS_TOOLS = {"excel", "html"}
+JS_TOOLS = {"excel", "html", "robot"}
 TIMEOUT_S = 20
 
 
@@ -41,7 +41,8 @@ def run_python_checks(code: str, checks: list[dict]) -> dict:
 
 
 def run_js_checks(tool: str, answer, checks: list[dict], config: dict) -> dict:
-    """Excel / HTML checks (no student code runs: formulas are evaluated, HTML is parsed)."""
+    """Excel / HTML / robot checks (no student code runs: formulas are evaluated, HTML is parsed,
+    robot block programs are interpreted by the simulator)."""
     node = shutil.which("node")
     if not node:
         return _fail_all(checks, "checker_unavailable")

@@ -11,7 +11,7 @@ export const PLAN_PROMPT = strip(planPrompt)
 export const PLATFORM_TOOLS =
   'тесты и задания платформы (выбор, верно/неверно, порядок, сопоставление, распределение, ввод ответа, чек-лист учителя), ' +
   'интерактивы (разминки, рефлексия, физминутки), python (редактор кода с автотестами), excel (электронная таблица с автопроверкой формул и диаграмм), ' +
-  'html (редактор HTML/CSS с живым просмотром и автопроверкой); в разработке (не использовать): scratch, raster, vector, 3d, robot, logic, sql'
+  'html (редактор HTML/CSS с живым просмотром и автопроверкой), robot (виртуальный робот: программа из блоков, 3D-поле, датчики, автопроверка); в разработке (не использовать): scratch, raster, vector, 3d, logic, sql'
 
 function fill(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{\{(\w+)\}\}/g, (m, k: string) => (k in values ? String(values[k]) : m))
