@@ -1,6 +1,6 @@
 // Copies the Pyodide runtime from node_modules into public/pyodide so the site serves Python
 // itself (works on the school network and later offline). Runs on npm install / dev / build.
-import { copyFileSync, existsSync, mkdirSync, statSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -15,3 +15,7 @@ for (const f of files) {
   if (!existsSync(to) || statSync(to).size !== statSync(from).size) copyFileSync(from, to)
 }
 console.log('pyodide ready in public/pyodide')
+
+// the block editor's own pictures and cursors (otherwise it loads them from the internet)
+cpSync(resolve(here, '../node_modules/blockly/media'), resolve(here, '../public/blockly'), { recursive: true })
+console.log('block editor media ready in public/blockly')

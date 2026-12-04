@@ -1,5 +1,5 @@
 /** One task as the student sees it (answer-free view from the server) + its check result. */
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AttemptOut } from '../api'
 import type { L10n, Lang } from '../lesson/types'
@@ -10,6 +10,11 @@ import type { ExcelAnswer, ExcelConfig } from '../tools/excel/check'
 import { HtmlTool, type HtOutcome, type HtPublicCheck } from '../tools/html/HtmlTool'
 import type { HtmlAnswer, HtmlConfig } from '../tools/html/check'
 import { Icon, Rich } from '../ui/Icon'
+import type { RbOutcome, RbPublicCheck } from '../tools/robot/RobotTool'
+import type { RobotAnswer, RobotConfig } from '../tools/robot/check'
+
+// the block editor and 3D are large: loaded only for lessons with a robot
+const RobotTool = lazy(() => import('../tools/robot/RobotTool').then((m) => ({ default: m.RobotTool })))
 
 type Keyed = { key: string; text: L10n }
 export type StudentTask = {
@@ -271,7 +276,21 @@ export function TaskView(props: {
           onCheck={onSubmit}
         />
       )}
-      {(['upload', 'external'].includes(task.type) || (task.type === 'tool' && !['python', 'excel', 'html'].includes(task.tool ?? ''))) && (
+      {task.type === 'tool' && task.tool === 'robot' && (
+        <Suspense fallback={<p className="muted">…</p>}>
+          <RobotTool
+            config={(task.config ?? {}) as unknown as RobotConfig}
+            saved={attempt?.answer && typeof attempt.answer === 'object' ? (attempt.answer as unknown as RobotAnswer) : undefined}
+            storageKey={storageKey ?? `bilimall:rb:${task.id}`}
+            checks={(task.checks ?? []) as unknown as RbPublicCheck[]}
+            lang={lang}
+            outcome={attempt as unknown as RbOutcome | undefined}
+            disabled={disabled}
+            onCheck={onSubmit}
+          />
+        </Suspense>
+      )}
+      {(['upload', 'external'].includes(task.type) || (task.type === 'tool' && !['python', 'excel', 'html', 'robot'].includes(task.tool ?? ''))) && (
         <p className="hint-line"><Icon e="🛠️" /> {t('p.soon')}</p>
       )}
 

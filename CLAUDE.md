@@ -14,7 +14,11 @@
   для браузера и серверной проверки через `web/scripts/python-check.mjs`; `tools/excel/`: движок формул `engine.ts` +
   `check.ts` без DOM — сервер запускает их через `node --experimental-strip-types web/scripts/tool-check.mjs`,
   поэтому внутри них импорты с расширением `.ts`; `tools/html/`: `check.ts` на htmlparser2 + css-select + свой каскад CSS,
-  тот же путь проверки).
+  тот же путь проверки;
+  `tools/robot/`: `sim.ts` — детерминированная физика и интерпретатор (весь заезд считается сразу, экран проигрывает кадры),
+  `field.ts` — готовые поля и сборка робота, `program.ts` — дерево команд, `check.ts` + `lesson.ts` — проверки и конвертер (без DOM,
+  путь `tool-check.mjs`), `blocks.ts` — блоки RU/KZ и перевод в программу, `BlockEditor.tsx` (Blockly, грузится лениво),
+  `Scene.tsx` (three.js), `Garage.tsx`. Без слов LEGO/SPIKE в интерфейсе).
 - Офлайн (M4): `server/app/offline.py` (скрытый ключ проверки в `/play`, тот же xorshift в `web/src/lesson/offline.ts`), очередь ответов
   и снимок урока в localStorage, `student/offlineCheck.ts` (проверка тестов и инструментов без сервера), `/api/sessions/{sid}/sync`.
   ZIP/файл/QR: `server/app/packs.py` (сборка `web/dist` + `pack/serve.ps1`, приём `/api/results/import`), `student/PackPages.tsx`,

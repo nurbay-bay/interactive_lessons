@@ -32,6 +32,9 @@ export type Frame = {
   light: Color | null
   /** angle of the attachment motor, degrees */
   arm: number
+  /** what the sensors see now — shown under the field */
+  ahead: number
+  floor: Color
 }
 export type RunError = { code: 'no_sensor' | 'bad_value'; port?: Port; sensor?: Sensor }
 export type RunResult = {
@@ -321,6 +324,8 @@ class World {
       beep: this.t < this.beepUntil,
       light: this.field.light ? lightColor(this.field.light, this.t) : null,
       arm: r(this.arm),
+      ahead: this.rangeAhead(),
+      floor: this.floor(...this.sensorPoint((['C', 'D', 'E', 'F'] as Port[]).find((p) => this.build.sensors[p] === 'color') ?? 'C')),
     }
   }
 }
