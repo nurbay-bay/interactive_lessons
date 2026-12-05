@@ -4,7 +4,7 @@
  * same program is then run on that variant, so answers fitted to one distance do not pass.
  */
 import type { L10n } from '../../lesson/types.ts'
-import { inRect, resolveBuild, resolveField, type Build, type Field, type FieldSpec, type Rect } from './field.ts'
+import { inRect, resolveBuild, resolveField, type Build, type Field, type FieldSpec, type RawBuild, type Rect } from './field.ts'
 import { programErrors, usedOps, type Node } from './program.ts'
 import { simulate, type Physics, type RunResult } from './sim.ts'
 
@@ -14,14 +14,14 @@ export type RobotConfig = {
   /** seconds of robot time before the program is stopped */
   time?: number
   /** starting robot of the lesson */
-  robot?: Partial<Build>
+  robot?: RawBuild
   /** may the student change the robot in the garage (default yes) */
   garage?: boolean
   /** starting program */
   program?: Node[]
   attempts?: number
 }
-export type RobotAnswer = { program: Node[]; robot?: Partial<Build>; workspace?: unknown }
+export type RobotAnswer = { program: Node[]; robot?: RawBuild; workspace?: unknown }
 export type RobotCheck = {
   type: 'zone' | 'visit' | 'pins' | 'in_ring' | 'no_bumps' | 'distance' | 'on_line' | 'red_light' | 'blocks' | 'say' | 'finished' | 'motor'
   points?: number

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { runChecks, type RobotCheck } from './check'
-import { DEFAULT_BUILD, resolveField, type FieldSpec } from './field'
+import { DEFAULT_BUILD, resolveBuild, resolveField, type Build, type FieldSpec, type MotorPart } from './field'
 import { programErrors, usedOps, type Node } from './program'
 import { simulate, type Physics } from './sim'
 
@@ -152,5 +152,57 @@ describe('attachment motor', () => {
   it('needs a motor on the port', () => {
     const r = run([{ op: 'motor', port: 'C', dir: 'cw', value: 1, unit: 'rot' }])
     expect(r.error).toEqual({ code: 'no_sensor', port: 'C', sensor: 'motor' })
+  })
+})
+
+describe('free build', () => {
+  const build = (change: (parts: Build['parts']) => unknown[]) => resolveBuild({ parts: change(resolveBuild().parts) })
+  const drive = (b: Build, program: Node[], field: FieldSpec = {}) => simulate(program, { field: resolveField(field), build: b, physics: 'ideal' })
+  const sweeping: MotorPart = { kind: 'motor', port: 'F', x: 0, y: 8, z: 4, yaw: 0, attach: 'beam', size: 12, axis: 'up' }
+
+  it('the short form of a build and its parts are the same robot', () => {
+    expect(resolveBuild(resolveBuild())).toEqual(resolveBuild())
+    expect(resolveBuild().parts.map((p) => (p.kind === 'box' ? p.kind : p.port))).toEqual(['A', 'B', 'C', 'D', 'E', 'F'])
+  })
+  it('keeps sizes and places in range and gives a port only once', () => {
+    const b = resolveBuild({
+      parts: [{ kind: 'box', x: 99, w: 500, h: 0 }, { kind: 'distance', port: 'D' }, { kind: 'color', port: 'D' }, { kind: 'rocket', port: 'C' }],
+    })
+    expect(b.parts).toHaveLength(2)
+    expect(b.parts[0]).toMatchObject({ x: 15, w: 20, h: 0.5 })
+  })
+  it('where the wheels are decides how the robot drives', () => {
+    // both wheels turned to look right: the robot goes sideways
+    const side = build((parts) => parts.map((p) => (p.kind === 'motor' && p.port <= 'B' ? { ...p, yaw: 90, x: 0, y: p.port === 'A' ? 5 : -5 } : p)))
+    const r = drive(side, [move(20)])
+    expect(end(r).x).toBeCloseTo(120, 0)
+    expect(end(r).y).toBeCloseTo(125, 0)
+  })
+  it('a wheel with its axle up does not drive', () => {
+    const flat = build((parts) => parts.map((p) => (p.kind === 'motor' ? { ...p, axis: 'up' } : p)))
+    expect(drive(flat, [move(20)]).travelled).toBe(0)
+  })
+  it('without motors on A and B the movement commands explain the mistake', () => {
+    const none = build((parts) => parts.filter((p) => p.kind !== 'motor'))
+    expect(drive(none, [move(20)]).error).toEqual({ code: 'no_sensor', port: 'A', sensor: 'motor' })
+  })
+  it('a long block on a motor turns and sweeps the pins away', () => {
+    const sweeper = build((parts) => [...parts.filter((p) => p.kind !== 'motor' || p.port <= 'B'), sweeping])
+    const field: FieldSpec = { pins: [[112, 112]] }
+    const spin: Node[] = [{ op: 'motor_start', dir: 'cw' }, { op: 'wait', value: 2 }, { op: 'motor_stop' }]
+    expect(drive(sweeper, spin, field).pinsOut).toBe(1)
+    expect(drive(resolveBuild(), [], field).pinsOut).toBe(0)
+  })
+  it('a box sticking out reaches the wall first', () => {
+    const long = build((parts) => [...parts, { kind: 'box', x: 0, y: 12, z: 3, yaw: 0, w: 3, l: 10, h: 2, color: '#f2c230' }])
+    const field: FieldSpec = { walls: [[0, 40, 200, 40]] }
+    expect(end(drive(long, [move(200)], field)).y).toBeCloseTo(57, 0)
+    expect(end(drive(resolveBuild(), [move(200)], field)).y).toBeCloseTo(48.5, 0)
+  })
+  it('a force sensor at the back feels a wall behind', () => {
+    const back = build((parts) => parts.map((p) => (p.kind === 'force' ? { ...p, y: -8, yaw: 180 } : p)))
+    const r = drive(back, [{ op: 'start', dir: 'backward' }, { op: 'wait_until', cond: { op: 'pressed' } }, { op: 'stop' }])
+    expect(r.ended).toBe(true)
+    expect(r.bumps).toBe(1)
   })
 })

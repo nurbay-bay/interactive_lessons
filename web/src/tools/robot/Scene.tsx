@@ -5,9 +5,9 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { TRACKS, WHEELS, type Build, type Field } from './field.ts'
-import type { Color, Port } from './program.ts'
-import { BODY_RADIUS, SENSOR_FORWARD, type Frame } from './sim.ts'
+import { BODY_RADIUS, motors, TRACKS, type Build, type Field, type MotorPart, type Part } from './field.ts'
+import type { Color } from './program.ts'
+import type { Frame } from './sim.ts'
 
 const HEX: Record<Color, string> = { white: '#f4f6f6', black: '#1c2021', red: '#e0483c', green: '#2fa35a', blue: '#2f6fd6', yellow: '#f2c230' }
 const WALL_H = 9
@@ -73,69 +73,93 @@ function cylinder(r: number, h: number, m: Mat, x = 0, y = 0, z = 0) {
   return mesh
 }
 
-/** the robot, facing -z; the shape follows the garage choices */
+const rad = (deg: number) => (deg * Math.PI) / 180
+
+/** one part around its own centre, looking -z; `spin` is what a motor turns */
+function partModel(p: Part): { group: THREE.Group; spin?: (deg: number) => void } {
+  if (p.kind === 'motor') return motorModel(p)
+  const group = new THREE.Group()
+  const dark = mat('#30383a')
+  if (p.kind === 'box') group.add(box(p.w, p.h, p.l, mat(p.color)))
+  else if (p.kind === 'color') group.add(box(2.4, 2.6, 2.4, dark, 0, 0.6, 0), box(1.4, 0.4, 1.4, mat('#8fd8d6'), 0, -0.8, 0))
+  else if (p.kind === 'distance') {
+    group.add(box(7, 3, 2, mat('#e9eeee'), 0, 0, 1.2))
+    for (const s of [-1.8, 1.8]) {
+      const eye = cylinder(1.1, 0.6, dark, s, 0, 0)
+      eye.rotation.x = Math.PI / 2
+      group.add(eye)
+    }
+  } else group.add(box(11, 1.2, 1.2, mat('#e0483c')), box(2, 1.6, 1.6, dark, 0, 0, 1.2))
+  return { group }
+}
+
+function motorModel(p: MotorPart): { group: THREE.Group; spin: (deg: number) => void } {
+  const group = new THREE.Group()
+  const rotor = new THREE.Group()
+  const light = mat('#e9eeee')
+  const flat = p.axis === 'up'
+  const wheel = p.attach === 'wheel'
+  // the motor body sits inwards of a wheel, so the two do not overlap
+  const inward = wheel && !flat ? (p.x < 0 ? 2.4 : -2.4) : 0
+  group.add(box(2.8, 2.8, 3.8, light, inward, flat ? -2 : 0, 0))
+  if (wheel) {
+    const tyre = cylinder(p.size / 2, 2, mat('#30383a'))
+    if (!flat) tyre.rotation.z = Math.PI / 2
+    rotor.add(tyre, box(flat ? p.size * 0.7 : 2.2, flat ? 2.2 : p.size * 0.7, 0.7, light))
+  } else {
+    const hub = cylinder(1.6, 1.6, mat('#7d9a9a'))
+    if (!flat) hub.rotation.z = Math.PI / 2
+    rotor.add(hub)
+    if (p.attach === 'beam') rotor.add(box(1.6, 1.4, p.size, mat('#f2c230'), flat ? 0 : p.x < 0 ? -1.4 : 1.4, flat ? 1 : 0, -p.size / 2))
+  }
+  group.add(rotor)
+  const spin = (deg: number) => {
+    if (flat) rotor.rotation.y = -rad(deg)
+    else rotor.rotation.x = -rad(deg)
+  }
+  return { group, spin }
+}
+
+/** the robot, facing -z (robot y forward → scene -z); the shape follows the garage */
 function robotModel(build: Build) {
   const group = new THREE.Group()
   const radius = BODY_RADIUS[build.track]
-  const wheel = WHEELS[build.wheel] / 2
-  const track = TRACKS[build.track]
-  const body = mat(build.paint)
-  const dark = mat('#30383a')
-  const light = mat('#e9eeee')
-  const y = wheel + 1.2
-
-  group.add(box(track - 2.4, 3.6, radius * 1.5, body, 0, y, 0))
-  group.add(box(track - 4, 2.2, radius, light, 0, y + 2.9, 1))
-  const screen = box(track - 6, 0.3, 3.4, mat('#10201f'), 0, y + 4.15, 0)
-  group.add(screen)
+  const width = TRACKS[build.track] - 2.4
+  const y = 4
+  group.add(box(width, 3.6, radius * 1.5, mat(build.paint), 0, y, 0))
+  group.add(box(width - 1.6, 2.2, radius, mat('#e9eeee'), 0, y + 2.9, 1))
+  group.add(box(width - 3.6, 0.3, 3.4, mat('#10201f'), 0, y + 4.15, 0))
   const led = cylinder(0.8, 0.5, mat('#99a5a5'), 0, y + 4.2, 3.4)
   group.add(led)
+  group.add(new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), mat('#30383a')).translateY(1).translateZ(radius - 2))
 
-  const wheels: THREE.Object3D[] = []
-  for (const s of [-1, 1]) {
-    const w = new THREE.Group()
-    w.position.set((s * track) / 2, wheel, 0)
-    const tyre = cylinder(wheel, 2, dark)
-    tyre.rotation.z = Math.PI / 2
-    const spoke = box(2.2, wheel * 1.4, 0.7, light)
-    w.add(tyre, spoke)
-    wheels.push(w)
-    group.add(w)
+  const spins: ((deg: number) => void)[] = []
+  const byPort = motors(build).sort((a, b) => a.port.localeCompare(b.port)) // the order of Frame.motors
+  for (const p of build.parts) {
+    const model = partModel(p)
+    model.group.position.set(p.x, p.z, -p.y)
+    model.group.rotation.y = -rad(p.yaw)
+    group.add(model.group)
+    if (p.kind === 'motor' && model.spin) spins[byPort.indexOf(p)] = model.spin
   }
-  group.add(new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), dark).translateY(1).translateZ(radius - 2))
-
-  let arm: THREE.Object3D | undefined
-  const colorPorts = (['C', 'D', 'E', 'F'] as Port[]).filter((p) => build.sensors[p] === 'color')
-  for (const p of ['C', 'D', 'E', 'F'] as Port[]) {
-    const kind = build.sensors[p]
-    if (kind === 'color') {
-      const side = colorPorts.length < 2 ? 0 : (colorPorts.indexOf(p) - (colorPorts.length - 1) / 2) * 5
-      group.add(box(2.4, 2.6, 2.4, dark, side, 2.4, -SENSOR_FORWARD), box(1.4, 0.4, 1.4, mat('#8fd8d6'), side, 1, -SENSOR_FORWARD))
-      group.add(box(1, 0.8, 3, dark, side, y - 1.4, -SENSOR_FORWARD + 2))
-    } else if (kind === 'distance') {
-      group.add(box(7, 3, 2, light, 0, y + 1.2, -radius * 0.75))
-      for (const s of [-1.8, 1.8]) {
-        const eye = cylinder(1.1, 0.6, dark, s, y + 1.2, -radius * 0.75 - 1.2)
-        eye.rotation.x = Math.PI / 2
-        group.add(eye)
-      }
-    } else if (kind === 'force') {
-      group.add(box(track, 1.2, 1.2, mat('#e0483c'), 0, 2.6, -radius + 0.4), box(1, 1, 3, dark, 0, 2.8, -radius + 2))
-    } else if (kind === 'motor') {
-      arm = new THREE.Group()
-      arm.position.set(track / 2 - 0.6, y + 3, 2)
-      const hub = cylinder(1.8, 2.4, light)
-      hub.rotation.z = Math.PI / 2
-      arm.add(hub, box(1, 1.2, 8, mat('#f2c230'), 1.4, 0, -3))
-      group.add(arm)
-    }
-  }
-  return { group, wheels, arm, led: led.material as Mat }
+  return { group, spins, led: led.material as Mat }
 }
 
-type Api = { show: (frame: Frame) => void; view: (top: boolean) => void }
+function dispose(root: THREE.Object3D) {
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh
+    mesh.geometry?.dispose()
+    const m = mesh.material as (Mat & { map?: THREE.Texture | null }) | undefined
+    m?.map?.dispose()
+    m?.dispose()
+  })
+}
 
-function createScene(host: HTMLElement, field: Field, build: Build): Api & { dispose: () => void } {
+/** side or top view of the whole field, or close to the robot (while it is being built) */
+export type View = 'side' | 'top' | 'robot'
+type Api = { show: (frame: Frame) => void; view: (view: View) => void; build: (build: Build) => void }
+
+function createScene(host: HTMLElement, field: Field): Api & { dispose: () => void } {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   host.appendChild(renderer.domElement)
@@ -184,13 +208,12 @@ function createScene(host: HTMLElement, field: Field, build: Build): Api & { dis
     scene.add(new THREE.Mesh(new THREE.SphereGeometry(2.8, 16, 12), signal).translateX(c.x - 3).translateY(25).translateZ(c.y + 0.6))
   }
 
-  const robot = robotModel(build)
-  scene.add(robot.group)
+  let robot: ReturnType<typeof robotModel> | undefined
 
   const controls = new OrbitControls(camera, renderer.domElement)
   controls.target.set(field.width / 2, 0, field.height / 2)
   controls.maxPolarAngle = Math.PI / 2.1
-  controls.minDistance = 40
+  controls.minDistance = 25
   controls.maxDistance = 800
 
   let queued = 0
@@ -203,15 +226,25 @@ function createScene(host: HTMLElement, field: Field, build: Build): Api & { dis
   }
   controls.addEventListener('change', draw)
 
-  let top = false
-  const view = (next: boolean) => {
-    top = next
-    const fov = Math.tan((camera.fov * Math.PI) / 360)
-    // far enough for the whole field in both directions of the canvas
-    const fit = Math.max(field.width / 2 / (fov * camera.aspect), field.height / 2 / fov) * 1.12
-    const tilt = top ? 0.001 : 0.72
-    camera.position.set(field.width / 2, fit * Math.cos(tilt), field.height / 2 + fit * Math.sin(tilt))
-    controls.target.set(field.width / 2, 0, field.height / 2)
+  let current: View = 'side'
+  let last: Frame | undefined
+  const view = (next: View) => {
+    current = next
+    if (next === 'robot') {
+      const x = last?.x ?? field.start.x
+      const y = last?.y ?? field.start.y
+      const turn = rad(last?.angle ?? field.start.angle)
+      // from the front-right of the robot
+      camera.position.set(x + 38 * Math.sin(turn + 0.7), 34, y - 38 * Math.cos(turn + 0.7))
+      controls.target.set(x, 4, y)
+    } else {
+      const fov = Math.tan((camera.fov * Math.PI) / 360)
+      // far enough for the whole field in both directions of the canvas
+      const fit = Math.max(field.width / 2 / (fov * camera.aspect), field.height / 2 / fov) * 1.12
+      const tilt = next === 'top' ? 0.001 : 0.72
+      camera.position.set(field.width / 2, fit * Math.cos(tilt), field.height / 2 + fit * Math.sin(tilt))
+      controls.target.set(field.width / 2, 0, field.height / 2)
+    }
     controls.update()
     draw()
   }
@@ -223,27 +256,25 @@ function createScene(host: HTMLElement, field: Field, build: Build): Api & { dis
     renderer.setSize(width, height, false)
     camera.aspect = width / height
     camera.updateProjectionMatrix()
-    view(top)
+    view(current)
   })
   resize.observe(host)
 
-  let travelled = 0
-  let last: Frame | undefined
   const show = (f: Frame) => {
-    robot.group.position.set(f.x, 0, f.y)
-    robot.group.rotation.y = (-f.angle * Math.PI) / 180
-    if (last) travelled += Math.hypot(f.x - last.x, f.y - last.y)
-    if (f.t === 0) travelled = 0
     last = f
-    for (const wh of robot.wheels) wh.rotation.x = -travelled / (WHEELS[build.wheel] / 2)
-    if (robot.arm) robot.arm.rotation.x = (-f.arm * Math.PI) / 180
-    robot.led.color.set(f.led ? HEX[f.led] : '#99a5a5')
-    robot.led.emissive.set(f.led ? HEX[f.led] : '#000000')
     f.pins.forEach(([x, y], i) => pins[i]?.position.set(x, 0, y))
     if (f.light && signal && panel) {
       signal.color.set(HEX[f.light])
       signal.emissive.set(HEX[f.light])
       panel.color.set(HEX[f.light])
+    }
+    if (robot) {
+      robot.group.position.set(f.x, 0, f.y)
+      robot.group.rotation.y = -rad(f.angle)
+      const { spins } = robot
+      f.motors.forEach((deg, i) => spins[i]?.(deg))
+      robot.led.color.set(f.led ? HEX[f.led] : '#99a5a5')
+      robot.led.emissive.set(f.led ? HEX[f.led] : '#000000')
     }
     draw()
   }
@@ -251,17 +282,21 @@ function createScene(host: HTMLElement, field: Field, build: Build): Api & { dis
   return {
     show,
     view,
+    build(build: Build) {
+      if (robot) {
+        scene.remove(robot.group)
+        dispose(robot.group)
+      }
+      robot = robotModel(build)
+      scene.add(robot.group)
+      if (last) show(last)
+      else draw()
+    },
     dispose() {
       cancelAnimationFrame(queued)
       resize.disconnect()
       controls.dispose()
-      scene.traverse((o) => {
-        const mesh = o as THREE.Mesh
-        mesh.geometry?.dispose()
-        const m = mesh.material as (Mat & { map?: THREE.Texture | null }) | undefined
-        m?.map?.dispose()
-        m?.dispose()
-      })
+      dispose(scene)
       renderer.dispose()
       renderer.forceContextLoss() // browsers allow only a handful of 3D canvases at once
       renderer.domElement.remove()
@@ -269,20 +304,22 @@ function createScene(host: HTMLElement, field: Field, build: Build): Api & { dis
   }
 }
 
-export function Scene(props: { field: Field; build: Build; frame: Frame; top: boolean; fallback: string }) {
-  const { field, build, frame, top, fallback } = props
+export function Scene(props: { field: Field; build: Build; frame: Frame; view: View; fallback: string }) {
+  const { field, build, frame, view, fallback } = props
   const host = useRef<HTMLDivElement>(null)
   const api = useRef<Api | null>(null)
-  const latest = useRef(frame)
+  const latest = useRef({ frame, build, view })
   const [failed, setFailed] = useState(false)
   const fieldKey = JSON.stringify(field)
   const buildKey = JSON.stringify(build)
 
   useEffect(() => {
     try {
-      const scene = createScene(host.current!, JSON.parse(fieldKey) as Field, JSON.parse(buildKey) as Build)
+      const scene = createScene(host.current!, JSON.parse(fieldKey) as Field)
       api.current = scene
-      scene.show(latest.current)
+      scene.build(latest.current.build)
+      scene.show(latest.current.frame)
+      scene.view(latest.current.view)
       return () => {
         api.current = null
         scene.dispose()
@@ -291,12 +328,19 @@ export function Scene(props: { field: Field; build: Build; frame: Frame; top: bo
       console.warn('3D is not available', e)
       setFailed(true)
     }
-  }, [fieldKey, buildKey])
+  }, [fieldKey])
   useEffect(() => {
-    latest.current = frame
+    latest.current.build = JSON.parse(buildKey) as Build
+    api.current?.build(latest.current.build)
+  }, [buildKey])
+  useEffect(() => {
+    latest.current.frame = frame
     api.current?.show(frame)
   }, [frame])
-  useEffect(() => api.current?.view(top), [top])
+  useEffect(() => {
+    latest.current.view = view
+    api.current?.view(view)
+  }, [view])
 
   return (
     <div ref={host} className="rb-scene">

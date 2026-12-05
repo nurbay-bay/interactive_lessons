@@ -499,3 +499,16 @@ button .ico { margin-inline-end: 0.15em; }
 .rbtool.big { position: fixed; inset: 0; z-index: 50; background: var(--bg); padding: 10px; overflow: auto; align-content: start; }
 .rbtool.big .rb-blocks { height: calc(100vh - 130px); }
 .rbtool.big .rb-scene { height: calc(100vh - 220px); }
+
+.rb-build { display: grid; grid-template-columns: minmax(220px, 340px) minmax(0, 1fr); gap: 12px; align-items: start; }
+@container (max-width: 620px) { .rb-build { grid-template-columns: minmax(0, 1fr); } }
+.rb-plan { width: 100%; aspect-ratio: 1; background: #fff; border: 1px solid var(--border); border-radius: 8px; touch-action: none; user-select: none; }
+.rb-grid { stroke: #e3eaea; stroke-width: 0.15; fill: none; }
+.rb-front { fill: #7b8a8a; }
+.rb-part { cursor: grab; }
+.rb-part rect { stroke: #30383a; stroke-width: 0.25; }
+.rb-part.on rect { stroke: #e0483c; stroke-width: 0.8; }
+.rb-part text { font: bold 2.6px system-ui; text-anchor: middle; fill: #10201f; stroke: #fff; stroke-width: 0.7; paint-order: stroke; pointer-events: none; }
+.rb-props { display: grid; gap: 6px; align-content: start; }
+.rb-slider { display: grid; grid-template-columns: 150px minmax(0, 1fr) 44px; gap: 8px; align-items: center; }
+.rb-slider input { width: 100%; }

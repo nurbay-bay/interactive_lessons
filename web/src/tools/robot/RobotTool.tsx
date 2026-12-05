@@ -9,7 +9,7 @@ import { Icon } from '../../ui/Icon'
 import { BlockEditor } from './BlockEditor'
 import { colorName, programFromState, stateFromProgram, type WorkspaceState } from './blocks'
 import { buildFor, runProgram, type RobotAnswer, type RobotCheck, type RobotConfig } from './check'
-import { lightColor, resolveField, type Build } from './field'
+import { lightColor, resolveField, sensorsOf, type Build, type RawBuild } from './field'
 import { Garage } from './Garage'
 import { Scene } from './Scene'
 import type { Frame, RunResult } from './sim'
@@ -23,7 +23,12 @@ export type RbOutcome = {
   attempts_left?: number | null
 }
 
-type Draft = { workspace: WorkspaceState; robot?: Partial<Build> }
+const startReadings = (field: RobotConfig['field'], build: Build) => {
+  const { ahead, floor } = runProgram([], { field, physics: 'ideal', time: 1 }, build).run.frames[0]
+  return { ahead, floor }
+}
+
+type Draft = { workspace: WorkspaceState; robot?: RawBuild }
 
 function initial(config: RobotConfig, saved: RobotAnswer | undefined, storageKey: string): Draft {
   try {
@@ -77,9 +82,9 @@ export function RobotTool(props: {
       say: '',
       beep: false,
       light: field.light ? lightColor(field.light, 0) : null,
-      arm: 0,
-      ahead: runProgram([], { field: { ...config.field, ...variants[variant] }, physics: 'ideal', time: 1 }, build).run.ahead,
-      floor: 'white',
+      motors: [],
+      // what the sensors see before the start
+      ...startReadings({ ...config.field, ...variants[variant] }, build),
     }),
     [field, config.field, variants, variant, build],
   )
@@ -162,8 +167,8 @@ export function RobotTool(props: {
 
   const tx = (v?: L10n | null) => v?.[lang] ?? ''
   const noAttempts = outcome?.attempts_left === 0
-  const hasDistance = Object.values(build.sensors).includes('distance')
-  const hasColor = Object.values(build.sensors).includes('color')
+  const hasDistance = sensorsOf(build, 'distance').length > 0
+  const hasColor = sensorsOf(build, 'color').length > 0
 
   return (
     <div className={`rbtool ${big ? 'big' : ''}`}>
@@ -229,7 +234,7 @@ export function RobotTool(props: {
               ))}
             </div>
           )}
-          <Scene field={field} build={build} frame={frame} top={top} fallback={t('rb.no3d')} />
+          <Scene field={field} build={build} frame={frame} view={top ? 'top' : garage && !run ? 'robot' : 'side'} fallback={t('rb.no3d')} />
           <div className="rb-status">
             <span>
               {t('rb.time')}: <b>{frame.t.toFixed(1)}</b>

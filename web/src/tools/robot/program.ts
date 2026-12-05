@@ -3,7 +3,8 @@
  * (`solution`, `config.program`). No DOM here — the server runs it through scripts/tool-check.mjs.
  */
 export type Port = 'A' | 'B' | 'C' | 'D' | 'E' | 'F'
-export const SENSOR_PORTS: Port[] = ['C', 'D', 'E', 'F']
+/** any port takes a motor or a sensor; the movement commands drive the motors of A and B */
+export const PORTS: Port[] = ['A', 'B', 'C', 'D', 'E', 'F']
 export const COLORS = ['white', 'black', 'red', 'green', 'blue', 'yellow'] as const
 export type Color = (typeof COLORS)[number]
 
@@ -23,6 +24,9 @@ export const STATEMENTS: Record<string, Spec> = {
   speed: { value: 'e' },
   /** the medium motor of an attachment (arm, brush) */
   motor: { dir: ['cw', 'ccw'], value: 'e', unit: ['rot', 'deg', 's'] },
+  /** keep turning while the program goes on */
+  motor_start: { dir: ['cw', 'ccw'] },
+  motor_stop: {},
   wait: { value: 'e' },
   wait_until: { cond: 'e' },
   repeat: { times: 'e', do: 'b' },
@@ -59,7 +63,7 @@ export function programErrors(program: unknown, at = 'program'): string[] {
     } else if (x.op === 'not') expr(x.a, `${where}.a`, depth + 1)
     else if (x.op === 'var' && typeof x.name !== 'string') out.push(`${where}: у «var» нужно name`)
     else if (x.op === 'is_color' && !COLORS.includes(x.color as Color)) out.push(`${where}.color: допустимо ${COLORS.join(', ')}`)
-    if (x.port !== undefined && !SENSOR_PORTS.includes(x.port as Port)) out.push(`${where}.port: датчики подключаются к портам ${SENSOR_PORTS.join(', ')}`)
+    if (x.port !== undefined && !PORTS.includes(x.port as Port)) out.push(`${where}.port: порты ${PORTS.join(', ')}`)
   }
   const block = (list: unknown, where: string, depth: number) => {
     if (!Array.isArray(list)) return void out.push(`${where}: нужен список команд`)
@@ -69,7 +73,7 @@ export function programErrors(program: unknown, at = 'program'): string[] {
       const spec = n && typeof n === 'object' ? STATEMENTS[n.op] : undefined
       if (!spec) return void out.push(`${w}: неизвестная команда «${n?.op ?? String(raw)}» (есть: ${Object.keys(STATEMENTS).join(', ')})`)
       if (depth > MAX_DEPTH || ++count > MAX_NODES) return void out.push(`${w}: слишком большая программа`)
-      if (n.op === 'motor' && n.port !== undefined && !SENSOR_PORTS.includes(n.port as Port)) out.push(`${w}.port: средний мотор подключается к портам ${SENSOR_PORTS.join(', ')}`)
+      if (n.op.startsWith('motor') && n.port !== undefined && !PORTS.includes(n.port as Port)) out.push(`${w}.port: порты ${PORTS.join(', ')}`)
       for (const [k, kind] of Object.entries(spec)) {
         const v = n[k]
         const optional = kind === 'e?' || kind === 'b?'

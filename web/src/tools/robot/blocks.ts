@@ -50,9 +50,10 @@ export const colorName = (c: string, lang: Lang) => COLOR_NAMES[c]?.[lang === 'k
 
 const same = (v: string): Option => [v, [v, v]]
 const colors: Option[] = COLORS.map((c) => [c, COLOR_NAMES[c]])
-const port = (def: string): Arg => ({ name: 'port', kind: 'list', options: [def, ...['C', 'D', 'E', 'F'].filter((p) => p !== def)].map(same) })
+const port = (def: string): Arg => ({ name: 'port', kind: 'list', options: [def, ...['A', 'B', 'C', 'D', 'E', 'F'].filter((p) => p !== def)].map(same) })
 const dir: Arg = { name: 'dir', kind: 'list', options: [['forward', ['вперёд', 'алға']], ['backward', ['назад', 'артқа']]] }
 const side: Arg = { name: 'dir', kind: 'list', options: [['right', ['направо', 'оңға']], ['left', ['налево', 'солға']]] }
+const turning: Arg = { name: 'dir', kind: 'list', options: [['cw', ['по часовой', 'сағат тілімен']], ['ccw', ['против часовой', 'сағат тіліне қарсы']]] }
 const units = (list: string[]): Arg => {
   const names: Record<string, Text> = { cm: ['см', 'см'], rot: ['оборотов', 'айналым'], deg: ['градусов', 'градус'], s: ['секунд', 'секунд'] }
   return { name: 'unit', kind: 'list', options: list.map((u) => [u, names[u]]) }
@@ -72,8 +73,10 @@ export const BLOCKS: BlockSpec[] = [
 
   {
     type: 'rb_motor', category: 'motor', op: 'motor', shape: 'statement', label: ['мотор %1 крутить %2 на %3 %4', '%1 моторын %2 %3 %4 айналдыру'],
-    args: [port('F'), { name: 'dir', kind: 'list', options: [['cw', ['по часовой', 'сағат тілімен']], ['ccw', ['против часовой', 'сағат тіліне қарсы']]] }, value('value', 1), units(['rot', 'deg', 's'])],
+    args: [port('F'), turning, value('value', 1), units(['rot', 'deg', 's'])],
   },
+  { type: 'rb_motor_start', category: 'motor', op: 'motor_start', shape: 'statement', label: ['включить мотор %1 %2', '%1 моторын %2 қосу'], args: [port('F'), turning] },
+  { type: 'rb_motor_stop', category: 'motor', op: 'motor_stop', shape: 'statement', label: ['выключить мотор %1', '%1 моторын өшіру'], args: [port('F')] },
 
   { type: 'rb_distance', category: 'sensors', op: 'distance', shape: 'number', label: ['расстояние %1 (см)', 'қашықтық %1 (см)'], args: [port('D')] },
   { type: 'rb_is_color', category: 'sensors', op: 'is_color', shape: 'boolean', label: ['датчик %1 видит %2', '%1 датчигі %2 түсін көріп тұр'], args: [port('C'), { name: 'color', kind: 'list', options: colors }] },

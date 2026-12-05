@@ -1,7 +1,7 @@
 /** Converter side of a robot task (docs/lesson-format.md §2.4.4): validates config, checks and solution. */
 import type { Ctx } from '../../lesson/convert.ts'
 import { runChecks, type RobotAnswer, type RobotCheck, type RobotConfig } from './check.ts'
-import { PRESETS, resolveField } from './field.ts'
+import { PRESETS, resolveBuild, resolveField } from './field.ts'
 import { programErrors, STATEMENTS } from './program.ts'
 
 type Obj = Record<string, unknown>
@@ -43,6 +43,12 @@ function checkField(ctx: Ctx, raw: unknown, at: string) {
 
 export function robotChecks(ctx: Ctx, raw: unknown, taskPoints: number, config: Obj, splitPoints: (ctx: Ctx, out: Obj[], points: number) => void): Obj[] {
   checkField(ctx, config.field, 'config.field')
+  const parts = isObj(config.robot) ? config.robot.parts : undefined
+  if (parts !== undefined) {
+    if (!Array.isArray(parts)) ctx.err('config.robot.parts: нужен список деталей')
+    else if (resolveBuild(config.robot).parts.length !== parts.length)
+      ctx.err('config.robot.parts: есть лишняя деталь — неизвестный kind (motor, color, distance, force, box), порт не A–F или занят дважды')
+  }
   if (config.physics !== undefined) ctx.oneOf(config.physics, 'config.physics', ['real', 'ideal'] as const)
   if (config.program !== undefined) for (const e of programErrors(config.program, 'config.program')) ctx.err(e)
   const list = ctx.list(raw, 'checks') as Obj[]
