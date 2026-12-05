@@ -63,7 +63,7 @@ try {
   await a.getByText('Какой запрос лучше всего найдёт год создания компьютера ENIAC?').waitFor()
 
   // --- the teacher gives the homework and finishes the lesson ---
-  await teacher.getByRole('button', { name: /🏠 ДЗ/ }).click()
+  await teacher.getByRole('button', { name: /^\s*ДЗ/ }).click()
   await teacher.getByRole('button', { name: /Задать ДЗ/ }).click()
   await teacher.getByText(/Задано /).waitFor()
   await teacher.getByRole('button', { name: /Завершить/ }).click()
@@ -88,7 +88,7 @@ try {
 
   // --- the teacher checks it ---
   await teacher.getByRole('button', { name: 'Класс', exact: true }).click()
-  await teacher.getByRole('button', { name: /🏠 ДЗ/ }).click()
+  await teacher.getByRole('button', { name: /^\s*ДЗ/ }).click()
   const row = teacher.locator('tr', { hasText: A })
   await row.getByText('Отправлено').waitFor({ timeout: 12000 })
   await row.getByRole('button', { name: 'Проверить' }).click()

@@ -114,7 +114,7 @@ try {
   await proj.locator('.pj-stage').waitFor()
 
   // --- the class plays the quiz together ---
-  await teacher.getByRole('button', { name: /▶ 🏁 Викторина/ }).click()
+  await teacher.getByRole('button', { name: /^\s*Викторина/ }).click()
   for (const p of [a, b]) await p.locator('.gm-overlay').getByText('Какая ЭВМ была первой электронной?').waitFor({ timeout: 8000 })
   await proj.locator('.pg-q', { hasText: 'Какая ЭВМ была первой электронной?' }).waitFor({ timeout: 8000 })
   await a.locator('.gm-overlay .gq-tile', { hasText: 'ENIAC' }).click()

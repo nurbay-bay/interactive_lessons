@@ -49,7 +49,7 @@ try {
   await student.getByText('Бесконечные вызовы и RecursionError').click()
   await student.getByRole('button', { name: /^Проверить$/ }).first().click()
   await student.getByText(/Нет связи с сервером учителя/).waitFor({ timeout: 10000 })
-  await student.getByText('📴 проверено на этом компьютере').waitFor()
+  await student.getByText('проверено на этом компьютере').waitFor()
   await student.getByText('2 / 2').waitFor()
   step('offline: test answer checked in the browser (2/2), banner shown')
 
@@ -83,8 +83,10 @@ try {
   const row = teacher.locator('tr', { hasText: NAME })
   await row.waitFor()
   const cells = await row.locator('.cell').allInnerTexts()
+  // cells marked «checked without a connection»
+  const offline = (await row.locator('.cell:has([data-icon="📴"])').allInnerTexts()).map((x) => x.trim())
   step(`teacher board: ${cells.join(', ')}`)
-  if (!cells.includes('2📴') || !cells.includes('4📴')) throw new Error('board must show 2📴 (test) and 4📴 (Python) re-checked by the server')
+  if (!offline.includes('2') || !offline.includes('4')) throw new Error('board must show 2📴 (test) and 4📴 (Python) re-checked by the server')
   if (SHOTS) await teacher.screenshot({ path: `${SHOTS}/offline-board.png`, fullPage: true })
 
   if (errors.length) throw new Error(`page errors:\n${errors.join('\n')}`)

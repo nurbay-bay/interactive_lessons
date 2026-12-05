@@ -103,7 +103,9 @@ try {
   const row = teacher.locator('tr', { hasText: NAME })
   await row.locator('.cell').first().waitFor()
   const cells = await row.locator('.cell').allInnerTexts()
-  if (!cells.includes('2📴') || !cells.includes('4📴')) throw new Error(`board after the file: ${cells.join(', ')}`)
+  // cells marked «checked without a connection»
+  const offline = (await row.locator('.cell:has([data-icon="📴"])').allInnerTexts()).map((x) => x.trim())
+  if (!offline.includes('2') || !offline.includes('4')) throw new Error(`board after the file: ${cells.join(', ')}`)
   step(`teacher accepted the file, board: ${cells.join(', ')}`)
   if (SHOTS) await teacher.screenshot({ path: `${SHOTS}/pack-board.png`, fullPage: true })
 

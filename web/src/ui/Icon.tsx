@@ -41,6 +41,8 @@ export function Icon({ e, size = '1.05em', className }: { e: string; size?: numb
   return (
     <C
       aria-hidden
+      // which sign this is: the browser scenarios tell 🟢 from 🔴 by it
+      data-icon={key || undefined}
       className={'ico' + (className ? ' ' + className : '')}
       size={size}
       strokeWidth={2}

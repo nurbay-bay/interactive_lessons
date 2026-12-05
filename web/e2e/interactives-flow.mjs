@@ -59,7 +59,7 @@ try {
   // stage 2: timeline
   await student.locator('.stage-btn').nth(1).click()
   await student.locator('.tl-card', { hasText: 'Абак' }).waitFor()
-  for (let i = 0; i < 11; i++) await student.getByRole('button', { name: /Позже ▶/ }).click()
+  for (let i = 0; i < 11; i++) await student.getByRole('button', { name: /Позже/ }).click()
   await student.getByText('Ты прошёл(а) всю ленту времени!').waitFor()
   await student.locator('.tl-card', { hasText: 'Будущее' }).waitFor()
   if (SHOTS) await student.screenshot({ path: `${SHOTS}/ia-timeline.png` })
@@ -84,7 +84,7 @@ try {
   // stage 4: the teacher starts the physical minute for everyone
   for (let i = 0; i < 3; i++) await teacher.getByRole('button', { name: 'Следующий этап' }).click()
   await teacher.getByText('Этап 4 из 8').waitFor()
-  await teacher.getByRole('button', { name: /▶ 🤸 Живая лента времени/ }).click()
+  await teacher.getByRole('button', { name: /Живая лента времени/ }).click()
   await student.clock.runFor(3500)
   await student.locator('.hx-overlay').getByText(/Ручной этап|Механический этап/).waitFor({ timeout: 8000 })
   const proj = await browser.newPage({ viewport: { width: 1280, height: 720 } })
@@ -103,7 +103,7 @@ try {
 
   // stage 6: inventor lab; stage 8: reflection
   await student.locator('.stage-btn').nth(5).click()
-  for (const opt of ['👓 очки', '🧠 искусственный интеллект', '📚 помогает учиться', '☀️ солнце'])
+  for (const opt of ['очки', 'искусственный интеллект', 'помогает учиться', 'солнце'])
     await student.getByRole('button', { name: opt }).click()
   await student.getByLabel('Название изобретения').fill('Умные очки-учитель')
   await student.locator('.il-card', { hasText: 'Умные очки-учитель' }).waitFor()
@@ -126,7 +126,7 @@ try {
   if (SHOTS) await proj.screenshot({ path: `${SHOTS}/ia-projector-reflection.png` })
   step('projector: the invention and the reflection phrase, without names')
 
-  await teacher.getByRole('row', { name: new RegExp(NAME) }).getByRole('cell', { name: '🟢' }).waitFor({ timeout: 8000 })
+  await teacher.getByRole('row', { name: new RegExp(NAME) }).locator('td [data-icon="🟢"]').waitFor({ timeout: 8000 })
   step('board: 🚦 column shows the final reflection 🟢 (not the mood at the start)')
 
   // the other templates, in «view as student» (nothing is stored)
